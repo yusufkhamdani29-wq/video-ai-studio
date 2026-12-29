@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Video AI Studio — Buat Video 30 Detik sampai 5 Menit</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: https://*.fal.media https://fal.media; worker-src blob:; connect-src https://generativelanguage.googleapis.com https://queue.fal.run https://*.fal.media https://fal.media https://api.anthropic.com https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="description" content="Buat video panjang dari API key Google Gemini Omni atau fal.ai milikmu sendiri. Storyboard otomatis opsional dengan Claude.">
 <style>
 :root{
@@ -84,7 +85,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);fon
   </div>
   <p class="sub">Buat video total <strong>30 detik sampai 5 menit</strong> memakai API key video milikmu sendiri
   (Google Gemini Omni 1.2 Flash, atau Veo lewat fal.ai). API video hanya membuat klip pendek per panggilan, jadi aplikasi ini
-  memecah durasi menjadi beberapa <em>scene</em>/klip, membuatnya satu per satu, lalu menggabungkannya menjadi satu MP4
+  memecah durasi menjadi beberapa <em>scene</em>/klip, membuatnya (satu per satu atau paralel terbatas), lalu menggabungkannya menjadi satu MP4
   langsung di browser kamu.</p>
 </header>
 
@@ -196,13 +197,18 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);fon
   <section class="card" aria-labelledby="h-storyboard">
     <h2><span class="step">3</span><span id="h-storyboard">Storyboard</span></h2>
     <p class="hint">Durasi total dipecah menjadi klip-klip pendek sesuai batas provider
-    (Omni sampai 15 detik, fal/Veo 8 detik). Prompt tiap scene bisa kamu edit sebelum generate.
+    (Omni sampai 15 detik; fal Veo 8 detik, Seedance/Kling/Wan tertentu sampai 15 detik bila dipilih). Prompt tiap scene bisa kamu edit sebelum generate.
     Kontinuitas antar-klip tidak sempurna: karakter dan latar bisa sedikit berubah antar-scene.</p>
     <div class="row">
       <button type="button" id="makeStoryboard" class="primary">Buat storyboard</button>
       <button type="button" id="claudeStoryboard">Storyboard otomatis dengan Claude</button>
       <button type="button" id="demoBtn">Uji tampilan (tanpa API)</button>
       <button type="button" id="addScene">Tambah scene</button>
+      <button type="button" id="importClipsBtn">Impor klip MP4 lokal</button>
+      <input type="file" id="importClipsFile" accept="video/mp4,.mp4" multiple class="hidden">
+      <label class="check"><span>Gambar referensi (opsional, hanya Gemini Omni):</span>
+      <input type="file" id="refImageFile" accept="image/png,image/jpeg,image/webp"></label>
+      <span id="refImageName" class="hint"></span>
     </div>
     <div class="grid" style="margin-top:14px">
       <div>
@@ -231,6 +237,9 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);fon
       <button type="button" id="resumeBtn">Lanjutkan yang belum selesai</button>
       <button type="button" id="retryBtn">Ulangi scene gagal saja</button>
       <button type="button" id="stopBtn" class="danger" disabled>Berhenti</button>
+      <label>Paralel: <select id="concurrency" style="width:auto;display:inline-block">
+        <option value="1">1 (paling aman)</option><option value="2">2</option><option value="3">3</option>
+      </select></label>
     </div>
     <div style="margin-top:16px">
       <label>Progress keseluruhan — <span id="progressLabel">0/0 scene selesai</span></label>
@@ -285,7 +294,7 @@ const sleep = (ms, signal) => new Promise((resolve, reject) => {
 function log(msg) {
   const el = $("log");
   const time = new Date().toLocaleTimeString("id-ID");
-  el.textContent += "[" + time + "] " + msg + "\n";
+  el.textContent += "[" + time + "] " + redactKeys(msg) + "\n";
   el.scrollTop = el.scrollHeight;
 }
 function uid() { return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
@@ -304,6 +313,13 @@ function splitDuration(total, clipSeconds, provider) {
     const durations = [];
     for (let i = 0; i < n; i++) durations.push(base + (i < rem ? 1 : 0));
     return durations; // tiap klip 3-15 dtk untuk total 30-300, tidak ada sisa 1-2 dtk
+  }
+  if (clipSeconds > 8) { // model fal klip panjang (Seedance/Wan/Kling baru): bilangan bulat 4..clipSeconds
+    const maxC = Math.min(15, clipSeconds);
+    const n2 = Math.max(1, Math.ceil(total / maxC));
+    const base = Math.floor(total / n2), rem = total - base * n2, out = [];
+    for (let i = 0; i < n2; i++) out.push(base + (i < rem ? 1 : 0));
+    return out;
   }
   const step = 2, minClip = 4, maxClip = 8;
   const n = Math.max(1, Math.ceil(total / maxClip));
@@ -332,10 +348,13 @@ const PROVIDERS = {
     keyId: "keyOmni"
   },
   fal: {
-    label: "fal.ai (Veo 3.1)",
-    models: ["fal-ai/veo3.1/fast", "fal-ai/veo3.1"],
-    resolutions: ["720p", "1080p"],
-    clipOptions: [8],
+    label: "fal.ai (Veo / Seedance / Kling / Wan)",
+    models: ["fal-ai/veo3.1/fast", "fal-ai/veo3.1",
+      "bytedance/seedance-2.6/text-to-video",
+      "fal-ai/kling-video/v2.6/pro/text-to-video",
+      "alibaba/wan-3.0-prime/text-to-video"],
+    resolutions: ["720p", "1080p", "480p", "4k"],
+    clipOptions: [8, 15],
     keyId: "keyFal"
   }
 };
@@ -349,6 +368,67 @@ let state = {
   dialogueLang: "", claudeModel: "claude-sonnet-4-5", scenes: []
 };
 const clipBlobs = new Map(); // sceneId -> {blob, url}
+let refImage = null; // {data: base64, mime, name} hanya di memori, tidak disimpan
+/* Klip tersimpan di IndexedDB agar refresh tidak menghilangkan hasil generate. */
+const IDB_NAME = "videoAiStudio.clips.v1";
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(IDB_NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("clips");
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function idbOp(mode, fn) {
+  try {
+    const db = await idbOpen();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction("clips", mode);
+      const req = fn(tx.objectStore("clips"));
+      tx.oncomplete = () => resolve(req ? req.result : undefined);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (e) { return undefined; }
+}
+const idbPutClip = (id, blob) => idbOp("readwrite", (st) => st.put(blob, id));
+const idbGetClip = (id) => idbOp("readonly", (st) => st.get(id));
+const idbDeleteClip = (id) => idbOp("readwrite", (st) => st.delete(id));
+const idbClearClips = () => idbOp("readwrite", (st) => st.clear());
+async function restoreClips() {
+  for (const scene of state.scenes) {
+    if (clipBlobs.has(scene.id)) continue;
+    const blob = await idbGetClip(scene.id);
+    if (blob && blob.size) {
+      clipBlobs.set(scene.id, { blob: blob, url: URL.createObjectURL(blob) });
+    idbPutClip(scene.id, blob);
+      if (scene.status !== "completed") scene.status = "completed";
+    }
+  }
+  const finalBlob = await idbGetClip("__final__");
+  if (finalBlob && finalBlob.size) {
+    const url = URL.createObjectURL(finalBlob);
+    $("finalVideo").src = url;
+    $("finalWrap").classList.remove("hidden");
+    const dl = $("downloadFinal"); dl.href = url; dl.classList.remove("hidden");
+  }
+  renderScenes();
+}
+function redactKeys(text) {
+  let out = String(text == null ? "" : text);
+  ["keyOmni", "keyFal", "keyClaude"].forEach((id) => {
+    const v = $(id) && $(id).value.trim();
+    if (v) out = out.split(v).join("[key disembunyikan]");
+  });
+  return out;
+}
+function trustedProviderUrl(url, kind) {
+  const u = new URL(url);
+  if (u.protocol !== "https:" || u.username || u.password) throw new Error("URL provider tidak aman.");
+  if (kind === "fal-queue" && u.origin !== "https://queue.fal.run") throw new Error("status/response URL fal di luar queue.fal.run; key tidak dikirim.");
+  if (kind === "fal-media" && !/(^|\.)fal\.(media|ai)$/.test(u.hostname)) throw new Error("URL video fal di luar domain fal.media/fal.ai.");
+  if (kind === "google" && u.origin !== "https://generativelanguage.googleapis.com") throw new Error("URI video Google di luar generativelanguage.googleapis.com; key tidak dikirim.");
+  return u.href;
+}
 let abortController = null;
 let generating = false;
 
@@ -371,7 +451,7 @@ function normalizeState() {
   const cfg = PROVIDERS[state.provider];
   if (!state.model || /^(veo-|sora)/.test(state.model)) state.model = cfg.models[0];
   if (!cfg.resolutions.includes(state.resolution)) state.resolution = cfg.resolutions[0];
-  state.clipSeconds = cfg.clipOptions[cfg.clipOptions.length - 1];
+  if (!cfg.clipOptions.includes(state.clipSeconds)) state.clipSeconds = cfg.clipOptions[0];
   if (!Array.isArray(state.scenes)) state.scenes = [];
   if (oldProvider !== state.provider) {
     state.scenes.forEach((sc) => {
@@ -479,7 +559,12 @@ function estimateText() {
     return "Perkiraan biaya Gemini Omni " + state.resolution + ": sekitar $" + (totalSec * rate).toFixed(2) +
       " untuk " + totalSec + " detik (asumsi $" + rate.toFixed(3) + "/detik; ini perkiraan, cek harga resmi Google).";
   }
-  return "Estimasi fal.ai: tergantung model yang dipilih; cek harga per detik di halaman model fal.ai sebelum generate.";
+  const falRates = { "fal-ai/kling-video/v2.6/pro/text-to-video": 0.14 };
+    if (/wan-3\.0-prime/.test(state.model)) falRates[state.model] = state.resolution === "1080p" ? 0.28 : state.resolution === "480p" ? 0.068 : 0.14;
+    const fr = falRates[state.model];
+    if (fr) return "Perkiraan biaya fal.ai model ini: sekitar $" + (totalSec * fr).toFixed(2) +
+      " untuk " + totalSec + " detik (asumsi $" + fr.toFixed(3) + "/detik; perkiraan, cek harga resmi fal.ai).";
+    return "Estimasi fal.ai: tergantung model yang dipilih; cek harga per detik di halaman model fal.ai sebelum generate.";
 }
 function updateSummary() {
   const n = state.scenes.length;
@@ -505,17 +590,17 @@ function renderScenes() {
     badge.textContent = STATUS_LABEL[scene.status] || scene.status;
     const durLabel = document.createElement("span"); durLabel.className = "meta"; durLabel.textContent = "Durasi (detik):";
     const dur = document.createElement("input");
-    dur.type = "number"; dur.min = state.provider === "omni" ? "3" : "4"; dur.max = state.provider === "omni" ? "15" : "8"; dur.step = "1"; dur.value = scene.duration;
+    dur.type = "number"; dur.min = state.provider === "omni" ? "3" : "4"; dur.max = "15"; dur.step = "1"; dur.value = scene.duration;
     dur.style.width = "76px"; dur.setAttribute("aria-label", "Durasi scene " + (idx + 1));
     dur.addEventListener("change", () => {
-      scene.duration = state.provider === "omni" ? Math.min(15, Math.max(3, Math.round(Number(dur.value) || 15))) : Math.min(8, Math.max(4, Math.round(Number(dur.value) || 8)));
+      scene.duration = Math.min(15, Math.max(state.provider === "omni" ? 3 : 4, Math.round(Number(dur.value) || 8)));
       dur.value = scene.duration; saveProject(); updateSummary();
     });
     const del = document.createElement("button");
     del.type = "button"; del.className = "small danger"; del.textContent = "Hapus scene";
     del.addEventListener("click", () => {
       state.scenes = state.scenes.filter((s) => s.id !== scene.id);
-      clipBlobs.delete(scene.id);
+      clipBlobs.delete(scene.id); idbDeleteClip(scene.id);
       saveProject(); renderScenes();
     });
     head.append(title, badge, durLabel, dur, del);
@@ -557,7 +642,7 @@ function renderScenes() {
       card.appendChild(row);
     } else if (scene.status === "completed") {
       const meta = document.createElement("div"); meta.className = "meta";
-      meta.textContent = "Scene ini selesai pada sesi sebelumnya, tetapi file klipnya tidak tersimpan di browser. " +
+      meta.textContent = "Scene ini selesai, tetapi file klipnya tidak ada di penyimpanan browser (IndexedDB mungkin dibersihkan). " +
         "Tekan \u201CLanjutkan yang belum selesai\u201D: untuk fal.ai klip diambil ulang dari ID job bila masih tersedia; " +
         "untuk Gemini Omni klip akan digenerate ulang (berbayar lagi) karena responsnya sinkron.";
       card.appendChild(meta);
@@ -594,6 +679,7 @@ function buildStoryboard() {
     duration: d, status: "pending", jobId: "", error: "", note: "", remoteUrl: "", job: null
   }));
   $("demoBanner").classList.add("hidden");
+  clipBlobs.clear(); idbClearClips();
   saveProject(); renderScenes();
   log("Storyboard dibuat: " + durations.length + " klip (" + durations.join("+") + " detik).");
 }
@@ -705,7 +791,7 @@ async function fetchOrCors(url, options, providerLabel) {
 }
 async function errorFromResponse(res, label) {
   const txt = await res.text().catch(() => "");
-  return new Error(label + " error " + res.status + ": " + txt.slice(0, 400));
+  return new Error(label + " error " + res.status + ": " + redactKeys(txt).slice(0, 400));
 }
 async function pollUntil(fn, intervalMs, timeoutMs, signal, onTick) {
   const start = Date.now();
@@ -764,7 +850,9 @@ async function omniScene(scene, key, signal, idx) {
       signal: signal,
       body: JSON.stringify({
         model: state.model || "gemini-omni-1.2-flash",
-        input: prompt,
+        input: refImage
+          ? [{ type: "image", data: refImage.data, mime_type: refImage.mime }, { type: "text", text: prompt }]
+          : prompt,
         response_format: { type: "video", duration: duration + "s",
           aspect_ratio: state.aspect, resolution: state.resolution }
       })
@@ -786,7 +874,7 @@ async function omniScene(scene, key, signal, idx) {
   const uri = item.uri || item.url || item.file_uri;
   if (uri) {
     scene.remoteUrl = uri;
-    const dl = await fetchOrCors(uri, { headers: { "x-goog-api-key": key }, signal: signal }, "Google Gemini Omni");
+    const dl = await fetchOrCors(trustedProviderUrl(uri, "google"), { headers: { "x-goog-api-key": key }, signal: signal }, "Google Gemini Omni");
     if (!dl.ok) throw await errorFromResponse(dl, "Download video Omni (file mungkin belum ACTIVE)");
     return await dl.blob();
   }
@@ -794,21 +882,41 @@ async function omniScene(scene, key, signal, idx) {
 }
 
 /* ================= Provider: fal.ai ================= */
+function falBody(scene) {
+  const model = state.model, d = Math.round(scene.duration) || 8;
+  const body = { prompt: scene.prompt, aspect_ratio: state.aspect };
+  if (/seedance/.test(model)) {           // Seedance 2.6: duration "4".."30", resolution, generate_audio
+    body.duration = String(Math.min(30, Math.max(4, d)));
+    body.resolution = state.resolution === "480p" ? "720p" : state.resolution;
+    body.generate_audio = true;
+  } else if (/kling-video/.test(model)) { // Kling 2.6 Pro: duration "5"|"10", tanpa resolution
+    body.duration = d > 7 ? "10" : "5";
+    body.generate_audio = true;
+    if (state.negativePrompt.trim()) body.negative_prompt = state.negativePrompt.trim();
+  } else if (/wan-3\.0-prime/.test(model)) { // Wan 3.0 Prime: duration integer 2..30
+    body.duration = Math.min(30, Math.max(2, d));
+    body.resolution = state.resolution === "4k" ? "1080p" : state.resolution;
+  } else {                                 // Veo 3.1 di fal: duration "4s"|"6s"|"8s"
+    body.duration = ([4, 6, 8].includes(d) ? d : 8) + "s";
+    body.resolution = state.resolution === "1080p" ? "1080p" : "720p";
+    body.generate_audio = true;
+    if (state.negativePrompt.trim()) body.negative_prompt = state.negativePrompt.trim();
+  }
+  return body;
+}
 async function falScene(scene, key, signal, idx) {
   const headers = { "content-type": "application/json", "Authorization": "Key " + key };
   let job = scene.job && scene.job.statusUrl ? scene.job : null;
   if (!job) {
-    const body = { prompt: scene.prompt, aspect_ratio: state.aspect,
-      duration: String([4, 6, 8].includes(scene.duration) ? scene.duration : 8),
-      resolution: state.resolution };
-    if (state.negativePrompt.trim()) body.negative_prompt = state.negativePrompt.trim();
+    const body = falBody(scene);
     const res = await fetchOrCors("https://queue.fal.run/" + state.model, {
       method: "POST", headers: headers, signal: signal, body: JSON.stringify(body)
     }, "fal.ai");
     if (!res.ok) throw await errorFromResponse(res, "fal.ai");
     const data = await res.json();
     if (!data.status_url || !data.response_url) throw new Error("fal.ai tidak mengembalikan status_url/response_url.");
-    job = { statusUrl: data.status_url, responseUrl: data.response_url, requestId: data.request_id || "" };
+    job = { statusUrl: trustedProviderUrl(data.status_url, "fal-queue"),
+      responseUrl: trustedProviderUrl(data.response_url, "fal-queue"), requestId: data.request_id || "" };
     scene.job = job; scene.jobId = job.requestId || job.statusUrl;
     saveProject(); renderScenes();
     log("Scene " + idx + ": job fal.ai terkirim (" + scene.jobId + ").");
@@ -834,7 +942,7 @@ async function falScene(scene, key, signal, idx) {
   if (!videoUrl) throw new Error("fal.ai selesai tetapi video.url tidak ditemukan.");
   scene.remoteUrl = videoUrl;
   try {
-    const dl = await fetch(videoUrl, { signal: signal });
+    const dl = await fetch(trustedProviderUrl(videoUrl, "fal-media"), { signal: signal });
     if (!dl.ok) throw new Error("HTTP " + dl.status);
     return await dl.blob();
   } catch (err) {
@@ -883,7 +991,12 @@ async function runGenerate(mode) {
   ["generateAll", "resumeBtn", "retryBtn", "makeStoryboard", "claudeStoryboard"].forEach((id) => { $(id).disabled = true; });
   log("Mulai generate " + targets.length + " klip secara sequential...");
   try {
-    for (const { s, i } of targets) {
+    const concurrency = Math.min(3, Math.max(1, Number($("concurrency").value) || 1));
+    if (concurrency > 1) log("Mode paralel " + concurrency + " klip sekaligus (risiko rate limit provider lebih tinggi).");
+    let cursor = 0;
+    const worker = async () => {
+    while (cursor < targets.length) {
+      const { s, i } = targets[cursor++];
       if (abortController.signal.aborted) break;
       try {
         await processScene(s, i, key, abortController.signal);
@@ -900,6 +1013,8 @@ async function runGenerate(mode) {
         log("Scene " + i + " GAGAL: " + s.error);
       }
     }
+    };
+    await Promise.all(Array.from({ length: concurrency }, worker));
   } finally {
     generating = false;
     $("stopBtn").disabled = true;
@@ -1014,6 +1129,7 @@ async function mergeClips() {
     $("finalWrap").classList.remove("hidden");
     const dl = $("downloadFinal");
     dl.href = url; dl.classList.remove("hidden");
+    idbPutClip("__final__", blob);
     fl("Selesai. Ukuran MP4 gabungan: " + (blob.size / 1048576).toFixed(2) + " MB.");
     log("MP4 gabungan selesai (" + (blob.size / 1048576).toFixed(2) + " MB).");
   } catch (err) {
@@ -1039,7 +1155,7 @@ function importProject(file) {
     state = Object.assign(state, data);
     normalizeState();
     state.totalDuration = clampDuration(state.totalDuration);
-    clipBlobs.clear();
+    clipBlobs.clear(); idbClearClips();
     syncFormFromState(); saveProject(); renderScenes();
     log("Project diimpor: " + state.scenes.length + " scene (tanpa API key).");
   }).catch((e) => alert("Impor gagal: " + e.message));
@@ -1051,6 +1167,7 @@ function init() {
   loadKeys();
   syncFormFromState();
   renderScenes();
+  restoreClips();
   if (state.scenes.length) log("Project sebelumnya dipulihkan: " + state.scenes.length + " scene (tanpa API key di dalamnya).");
 
   document.querySelectorAll("[data-provider]").forEach((b) => {
@@ -1102,12 +1219,45 @@ function init() {
     if (abortController) { abortController.abort(); log("Berhenti diminta user..."); }
   });
   $("mergeBtn").addEventListener("click", mergeClips);
+  $("importClipsBtn").addEventListener("click", () => $("importClipsFile").click());
+  $("importClipsFile").addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []); e.target.value = "";
+    if (!files.length) return;
+    readFormToState();
+    if (!state.scenes.length) {
+      state.scenes = files.map((f, i) => ({ id: uid(), title: f.name.replace(/\.mp4$/i, ""),
+        prompt: "", duration: state.clipSeconds, status: "pending", jobId: "", error: "",
+        note: "Klip lokal diimpor.", remoteUrl: "", job: null }));
+    }
+    let slot = 0;
+    for (const f of files) {
+      while (slot < state.scenes.length && clipBlobs.has(state.scenes[slot].id)) slot++;
+      if (slot >= state.scenes.length) break;
+      const scene = state.scenes[slot++];
+      const blob = new Blob([await f.arrayBuffer()], { type: "video/mp4" });
+      clipBlobs.set(scene.id, { blob: blob, url: URL.createObjectURL(blob) });
+      idbPutClip(scene.id, blob);
+      scene.status = "completed"; scene.error = ""; scene.note = "Klip lokal: " + f.name;
+    }
+    saveProject(); renderScenes();
+    log(files.length + " klip MP4 lokal diimpor (tanpa panggilan API).");
+  });
+  $("refImageFile").addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) { refImage = null; $("refImageName").textContent = ""; return; }
+    const buf = new Uint8Array(await f.arrayBuffer());
+    let bin = ""; const CH = 32768;
+    for (let i = 0; i < buf.length; i += CH) bin += String.fromCharCode.apply(null, buf.subarray(i, i + CH));
+    refImage = { data: btoa(bin), mime: f.type || "image/jpeg", name: f.name };
+    $("refImageName").textContent = "Referensi: " + f.name + " (dikirim hanya ke Gemini Omni, tidak disimpan).";
+    log("Gambar referensi siap: " + f.name);
+  });
   $("exportBtn").addEventListener("click", exportProject);
   $("importBtn").addEventListener("click", () => $("importFile").click());
   $("importFile").addEventListener("change", (e) => { if (e.target.files[0]) importProject(e.target.files[0]); e.target.value = ""; });
   $("resetBtn").addEventListener("click", () => {
     if (!confirm("Reset project? Storyboard dan status akan dihapus dari browser ini. API key tidak ikut terhapus.")) return;
-    state.scenes = []; clipBlobs.clear();
+    state.scenes = []; clipBlobs.clear(); idbClearClips();
     $("demoBanner").classList.add("hidden");
     $("finalWrap").classList.add("hidden");
     $("downloadFinal").classList.add("hidden");

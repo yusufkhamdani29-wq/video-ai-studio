@@ -146,3 +146,33 @@ header tersebut. Library ffmpeg dimuat dari CDN jsdelivr hanya saat tombol gabun
 
 Kode aplikasi ini bebas kamu pakai dan ubah untuk kebutuhanmu.
 Hasil video tunduk pada syarat layanan provider yang kamu gunakan.
+
+## Versi gabungan (30 Des 2026)
+
+Versi ini menggabungkan versi live sebelumnya dengan fitur terbaik dari file
+"Layar — AI Video Studio" hasil ChatGPT, setelah keduanya diuji dan dibandingkan:
+
+- **Klip tersimpan di IndexedDB** (dari file ChatGPT): hasil generate dan MP4
+  gabungan bertahan setelah refresh; tidak perlu generate ulang berbayar.
+- **Impor klip MP4 lokal** (dari file ChatGPT): klip yang sudah punya bisa
+  dimasukkan ke storyboard dan digabung tanpa panggilan API.
+- **Content-Security-Policy + validasi URL provider** (dari file ChatGPT):
+  API key hanya dikirim ke domain resmi provider; URL hasil dari respons API
+  diperiksa domainnya sebelum key dikirim / file diunduh. Key juga disamarkan
+  dari log dan pesan error.
+- **Model fal tambahan** dengan skema request disesuaikan per keluarga model:
+  Seedance 2.6 (`bytedance/seedance-2.6/text-to-video`, klip s.d. 30 detik),
+  Kling 2.6 Pro (`fal-ai/kling-video/v2.6/pro/text-to-video`, klip 5/10 detik),
+  Wan 3.0 Prime (`alibaba/wan-3.0-prime/text-to-video`, klip s.d. 30 detik).
+  ID model tetap bisa diedit manual; bila memilih model klip panjang, atur
+  "detik per klip" ke 15 agar jumlah klip lebih sedikit.
+- **Gambar referensi opsional untuk Gemini Omni** (satu gambar, hanya di
+  memori browser, tidak disimpan) untuk menjaga konsistensi subjek.
+- **Paralel terbatas 1–3 klip** (bawaan 1 = paling aman dari rate limit).
+- **Merge tetap ffmpeg.wasm dari CDN (lazy)**, bukan tertanam: file ChatGPT
+  menanam FFmpeg (13,8 MB, lisensi GPL) sehingga setiap pengunjung mengunduhnya
+  walau belum tentu menggabung. Versi ini hanya memuat ffmpeg saat tombol
+  gabung ditekan; bila CDN gagal, klip satuan tetap bisa diunduh.
+- Konektor mati dari file ChatGPT (Sora, Veo Gemini API) **tidak** dibawa:
+  hanya provider hidup — Gemini Omni 1.2 Flash dan fal.ai. Key hanya disimpan
+  di localStorage bila dicentang (file ChatGPT menyimpannya otomatis).
