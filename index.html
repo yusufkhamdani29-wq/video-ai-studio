@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Video AI Studio — Buat Video 30 Detik sampai 5 Menit</title>
-<meta name="description" content="Buat video panjang dari API key Veo, Sora, atau fal.ai milikmu sendiri. Storyboard otomatis opsional dengan Claude.">
+<meta name="description" content="Buat video panjang dari API key Google Gemini Omni atau fal.ai milikmu sendiri. Storyboard otomatis opsional dengan Claude.">
 <style>
 :root{
   --bg:#0b0e14; --bg2:#11151f; --card:#161b28; --card2:#1b2233; --line:#262f45;
@@ -83,7 +83,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);fon
     <h1>Video <span class="grad">AI Studio</span></h1>
   </div>
   <p class="sub">Buat video total <strong>30 detik sampai 5 menit</strong> memakai API key video milikmu sendiri
-  (Google Veo, OpenAI Sora, atau fal.ai). API video hanya membuat klip pendek per panggilan, jadi aplikasi ini
+  (Google Gemini Omni 1.2 Flash, atau Veo lewat fal.ai). API video hanya membuat klip pendek per panggilan, jadi aplikasi ini
   memecah durasi menjadi beberapa <em>scene</em>/klip, membuatnya satu per satu, lalu menggabungkannya menjadi satu MP4
   langsung di browser kamu.</p>
 </header>
@@ -98,18 +98,13 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);fon
     <p class="hint">API key hanya dipakai dari browser kamu untuk memanggil provider yang kamu pilih.
     Key tidak pernah dikirim ke server lain, tidak masuk URL, dan tidak ikut ekspor project.</p>
     <div class="provider-tabs" role="group" aria-label="Pilih provider video">
-      <button type="button" data-provider="veo" aria-pressed="true">Google Veo (Gemini API)</button>
-      <button type="button" data-provider="sora" aria-pressed="false">OpenAI Sora</button>
-      <button type="button" data-provider="fal" aria-pressed="false">fal.ai</button>
+      <button type="button" data-provider="omni" aria-pressed="true">Google Gemini Omni 1.2 Flash</button>
+      <button type="button" data-provider="fal" aria-pressed="false">fal.ai (Veo 3.1)</button>
     </div>
     <div class="grid">
       <div>
-        <label for="keyVeo">API key Google (Gemini API / Veo)</label>
-        <input type="password" id="keyVeo" autocomplete="off" placeholder="AIza...">
-      </div>
-      <div>
-        <label for="keySora">API key OpenAI (Sora)</label>
-        <input type="password" id="keySora" autocomplete="off" placeholder="sk-...">
+        <label for="keyOmni">API key Google (Gemini API — Omni, Paid Tier)</label>
+        <input type="password" id="keyOmni" autocomplete="off" placeholder="AIza...">
       </div>
       <div>
         <label for="keyFal">API key fal.ai</label>
@@ -128,17 +123,18 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);fon
     <div class="notice" style="margin-top:14px">
       <strong>Soal API key Claude:</strong> Claude tidak punya model pembuat video, jadi key Claude
       <strong>tidak bisa</strong> dipakai untuk generate video. Di aplikasi ini Claude hanya dipakai secara opsional
-      untuk menulis storyboard/prompt per scene (langkah 3). Pembuatan videonya tetap butuh key Veo, Sora, atau fal.ai.
+      untuk menulis storyboard/prompt per scene (langkah 3). Pembuatan videonya tetap butuh key Gemini (Omni) atau fal.ai.
     </div>
     <p class="hint" style="margin-top:12px">Belum punya key?
-      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> ·
-      <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI Platform</a> ·
+      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>
+      (Omni butuh Paid Tier / billing aktif) ·
       <a href="https://fal.ai/dashboard/keys" target="_blank" rel="noopener">fal.ai Dashboard</a> ·
       <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic Console</a>.
       Semua provider video berbayar per detik; cek harga resmi sebelum generate banyak klip.</p>
-    <div id="corsNotice" class="notice red hidden">Catatan Sora: OpenAI dapat memblokir panggilan langsung dari browser
-    (CORS). Bila generate Sora gagal dengan pesan jaringan/CORS, gunakan provider Veo atau fal.ai, atau jalankan proxy
-    milikmu sendiri. Aplikasi ini tidak menyediakan proxy.</div>
+    <div class="notice" style="margin-top:12px">Catatan perubahan provider (per 29 Des 2026):
+    API Sora OpenAI sudah ditutup 24 Sep 2026, dan model Veo di Gemini API dimatikan 22 Okt 2026 —
+    pengganti resminya di Gemini API adalah <strong>Gemini Omni 1.2 Flash</strong> (klip 3–15 detik, audio bawaan, Paid Tier).
+    Veo 3.1 masih bisa diakses lewat fal.ai.</div>
   </section>
 
   <!-- 2. Pengaturan video -->
@@ -186,7 +182,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);fon
         <input type="text" id="visualStyle" placeholder="Contoh: sinematik, cahaya sore hangat, realistis">
       </div>
       <div>
-        <label for="negativePrompt">Negative prompt (Veo / fal, opsional)</label>
+        <label for="negativePrompt">Negative prompt (opsional)</label>
         <input type="text" id="negativePrompt" placeholder="Contoh: teks, watermark, wajah berubah, tangan cacat">
       </div>
       <div>
@@ -200,7 +196,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);fon
   <section class="card" aria-labelledby="h-storyboard">
     <h2><span class="step">3</span><span id="h-storyboard">Storyboard</span></h2>
     <p class="hint">Durasi total dipecah menjadi klip-klip pendek sesuai batas provider
-    (Veo/fal 8 detik, Sora sampai 20 detik). Prompt tiap scene bisa kamu edit sebelum generate.
+    (Omni sampai 15 detik, fal/Veo 8 detik). Prompt tiap scene bisa kamu edit sebelum generate.
     Kontinuitas antar-klip tidak sempurna: karakter dan latar bisa sedikit berubah antar-scene.</p>
     <div class="row">
       <button type="button" id="makeStoryboard" class="primary">Buat storyboard</button>
@@ -219,7 +215,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);fon
         </datalist>
       </div>
       <div class="notice blue">Claude hanya menulis judul + prompt tiap scene dengan kontinuitas visual.
-      Setelah storyboard jadi, video tetap digenerate oleh Veo/Sora/fal dengan key provider video.</div>
+      Setelah storyboard jadi, video tetap digenerate oleh Gemini Omni atau fal.ai dengan key provider video.</div>
     </div>
     <p id="storyboardSummary" class="hint" style="margin-top:14px">Belum ada storyboard.</p>
     <div id="scenes" style="display:grid;gap:12px"></div>
@@ -297,13 +293,19 @@ function clampDuration(v) { v = Math.round(Number(v) || 60); return Math.min(300
 
 /* ==SPLIT-BEGIN== */
 /* Memecah durasi total menjadi durasi klip yang didukung provider.
-   Veo/fal: klip 4/6/8 detik. Sora: kelipatan 4 sampai batas pilihan user.
-   Total aktual bisa berbeda beberapa detik dari target karena durasi klip diskret. */
+   Omni: klip 3-15 detik (bilangan bulat), total tepat sama dengan target.
+   fal (Veo): klip 4/6/8 detik, total aktual bisa berbeda beberapa detik. */
 function splitDuration(total, clipSeconds, provider) {
   total = Math.min(300, Math.max(30, Math.round(total)));
-  const step = provider === "sora" ? 4 : 2;
-  const minClip = 4;
-  const maxClip = provider === "sora" ? clipSeconds : 8;
+  if (provider === "omni") {
+    const n = Math.max(1, Math.ceil(total / 15));
+    const base = Math.floor(total / n);
+    const rem = total - base * n;
+    const durations = [];
+    for (let i = 0; i < n; i++) durations.push(base + (i < rem ? 1 : 0));
+    return durations; // tiap klip 3-15 dtk untuk total 30-300, tidak ada sisa 1-2 dtk
+  }
+  const step = 2, minClip = 4, maxClip = 8;
   const n = Math.max(1, Math.ceil(total / maxClip));
   const durations = [];
   let prevCum = 0;
@@ -322,22 +324,15 @@ function splitDuration(total, clipSeconds, provider) {
 
 /* ================= State ================= */
 const PROVIDERS = {
-  veo: {
-    label: "Google Veo",
-    models: ["veo-3.1-fast-generate-preview", "veo-3.1-generate-preview", "veo-3.1-lite-generate-preview"],
-    resolutions: ["720p", "1080p"],
-    clipOptions: [8],
-    keyId: "keyVeo"
-  },
-  sora: {
-    label: "OpenAI Sora",
-    models: ["sora-2", "sora-2-pro"],
-    resolutions: ["1280x720", "720x1280", "1920x1080", "1080x1920"],
-    clipOptions: [4, 8, 12, 16, 20],
-    keyId: "keySora"
+  omni: {
+    label: "Google Gemini Omni 1.2 Flash",
+    models: ["gemini-omni-1.2-flash"],
+    resolutions: ["720p", "360p", "1080p", "4k"],
+    clipOptions: [15],
+    keyId: "keyOmni"
   },
   fal: {
-    label: "fal.ai",
+    label: "fal.ai (Veo 3.1)",
     models: ["fal-ai/veo3.1/fast", "fal-ai/veo3.1"],
     resolutions: ["720p", "1080p"],
     clipOptions: [8],
@@ -349,8 +344,8 @@ const STATUS_LABEL = {
   failed: "gagal", stopped: "dihentikan"
 };
 let state = {
-  provider: "veo", model: PROVIDERS.veo.models[0], aspect: "16:9", resolution: "720p",
-  clipSeconds: 8, totalDuration: 60, mainPrompt: "", visualStyle: "", negativePrompt: "",
+  provider: "omni", model: PROVIDERS.omni.models[0], aspect: "16:9", resolution: "720p",
+  clipSeconds: 15, totalDuration: 60, mainPrompt: "", visualStyle: "", negativePrompt: "",
   dialogueLang: "", claudeModel: "claude-sonnet-4-5", scenes: []
 };
 const clipBlobs = new Map(); // sceneId -> {blob, url}
@@ -366,13 +361,36 @@ function saveProject() {
     localStorage.setItem(PROJECT_KEY, JSON.stringify(copy));
   } catch (e) { /* localStorage penuh/diblokir: abaikan */ }
 }
+function normalizeState() {
+  // Migrasi aman dari provider lama yang sudah dimatikan (veo -> omni, sora -> fal).
+  // Storyboard (judul/prompt) dipertahankan; job lama tidak bisa dilanjutkan.
+  const oldProvider = state.provider;
+  if (state.provider === "veo") state.provider = "omni";
+  else if (state.provider === "sora") state.provider = "fal";
+  else if (!PROVIDERS[state.provider]) state.provider = "omni";
+  const cfg = PROVIDERS[state.provider];
+  if (!state.model || /^(veo-|sora)/.test(state.model)) state.model = cfg.models[0];
+  if (!cfg.resolutions.includes(state.resolution)) state.resolution = cfg.resolutions[0];
+  state.clipSeconds = cfg.clipOptions[cfg.clipOptions.length - 1];
+  if (!Array.isArray(state.scenes)) state.scenes = [];
+  if (oldProvider !== state.provider) {
+    state.scenes.forEach((sc) => {
+      sc.duration = state.provider === "omni"
+        ? Math.min(15, Math.max(3, Math.round(sc.duration) || 15))
+        : Math.min(8, Math.max(4, Math.round(sc.duration) || 8));
+      sc.status = "pending"; sc.job = null; sc.jobId = ""; sc.remoteUrl = ""; sc.error = "";
+      sc.note = "Dimigrasikan dari provider lama (" + oldProvider + ") ke " + cfg.label +
+        "; prompt dipertahankan, silakan generate ulang.";
+    });
+  }
+}
 function loadProject() {
   try {
     const raw = localStorage.getItem(PROJECT_KEY);
     if (!raw) return;
     const data = JSON.parse(raw);
     if (data && typeof data === "object") state = Object.assign(state, data);
-    if (!Array.isArray(state.scenes)) state.scenes = [];
+    normalizeState();
   } catch (e) { /* abaikan */ }
 }
 function getKey(provider) { return $(PROVIDERS[provider].keyId).value.trim(); }
@@ -380,7 +398,7 @@ function saveKeysIfAllowed() {
   try {
     if ($("rememberKeys").checked) {
       localStorage.setItem(KEYS_KEY, JSON.stringify({
-        veo: $("keyVeo").value, sora: $("keySora").value,
+        omni: $("keyOmni").value,
         fal: $("keyFal").value, claude: $("keyClaude").value
       }));
     } else {
@@ -393,9 +411,11 @@ function loadKeys() {
     const raw = localStorage.getItem(KEYS_KEY);
     if (!raw) return;
     const k = JSON.parse(raw);
-    $("keyVeo").value = k.veo || ""; $("keySora").value = k.sora || "";
+    // Migrasi key lama: key Google/Veo lama dipakai untuk Omni; key Sora dibuang.
+    $("keyOmni").value = k.omni || k.veo || "";
     $("keyFal").value = k.fal || ""; $("keyClaude").value = k.claude || "";
     $("rememberKeys").checked = true;
+    saveKeysIfAllowed();
   } catch (e) { /* abaikan */ }
 }
 
@@ -404,7 +424,6 @@ function syncProviderUI() {
   document.querySelectorAll("[data-provider]").forEach((b) => {
     b.setAttribute("aria-pressed", b.dataset.provider === state.provider ? "true" : "false");
   });
-  $("corsNotice").classList.toggle("hidden", state.provider !== "sora");
   const cfg = PROVIDERS[state.provider];
   const dl = $("modelList"); dl.textContent = "";
   cfg.models.forEach((m) => { const o = document.createElement("option"); o.value = m; dl.appendChild(o); });
@@ -413,8 +432,7 @@ function syncProviderUI() {
   const res = $("resolution"); res.textContent = "";
   cfg.resolutions.forEach((r) => {
     const o = document.createElement("option"); o.value = r;
-    o.textContent = state.provider === "sora" ? r.replace("x", " × ") : r;
-    if (state.provider === "sora" && (r === "1920x1080" || r === "1080x1920")) o.textContent += " (sora-2-pro)";
+    o.textContent = r;
     res.appendChild(o);
   });
   if (!cfg.resolutions.includes(state.resolution)) state.resolution = cfg.resolutions[0];
@@ -455,18 +473,11 @@ function readFormToState() {
 function estimateText() {
   const totalSec = state.scenes.reduce((a, s) => a + (Number(s.duration) || 0), 0);
   if (!state.scenes.length) return "";
-  if (state.provider === "veo") {
-    const lo = (totalSec * 0.10).toFixed(2), hi = (totalSec * 0.40).toFixed(2);
-    return "Estimasi kasar Veo: sekitar $" + lo + "–$" + hi + " untuk " + totalSec +
-      " detik (asumsi $0,10–$0,40/detik tergantung model; ini perkiraan, cek harga resmi Google).";
-  }
-  if (state.provider === "sora") {
-    const isPro = /pro/.test(state.model);
-    const is1080 = /1920|1080x1920/.test(state.resolution);
-    if (is1080) return "Estimasi Sora 1080p: cek harga resmi OpenAI untuk model ini sebelum generate.";
-    const rate = isPro ? 0.30 : 0.10;
-    return "Estimasi Sora: sekitar $" + (totalSec * rate).toFixed(2) + " untuk " + totalSec +
-      " detik (asumsi $" + rate.toFixed(2) + "/detik pada 720p; cek harga resmi OpenAI).";
+  if (state.provider === "omni") {
+    const rates = { "360p": 0.023, "720p": 0.07, "1080p": 0.104, "4k": 0.209 };
+    const rate = rates[state.resolution] || rates["720p"];
+    return "Perkiraan biaya Gemini Omni " + state.resolution + ": sekitar $" + (totalSec * rate).toFixed(2) +
+      " untuk " + totalSec + " detik (asumsi $" + rate.toFixed(3) + "/detik; ini perkiraan, cek harga resmi Google).";
   }
   return "Estimasi fal.ai: tergantung model yang dipilih; cek harga per detik di halaman model fal.ai sebelum generate.";
 }
@@ -494,10 +505,10 @@ function renderScenes() {
     badge.textContent = STATUS_LABEL[scene.status] || scene.status;
     const durLabel = document.createElement("span"); durLabel.className = "meta"; durLabel.textContent = "Durasi (detik):";
     const dur = document.createElement("input");
-    dur.type = "number"; dur.min = "4"; dur.max = "20"; dur.step = "1"; dur.value = scene.duration;
+    dur.type = "number"; dur.min = state.provider === "omni" ? "3" : "4"; dur.max = state.provider === "omni" ? "15" : "8"; dur.step = "1"; dur.value = scene.duration;
     dur.style.width = "76px"; dur.setAttribute("aria-label", "Durasi scene " + (idx + 1));
     dur.addEventListener("change", () => {
-      scene.duration = Math.min(20, Math.max(4, Math.round(Number(dur.value) || 8)));
+      scene.duration = state.provider === "omni" ? Math.min(15, Math.max(3, Math.round(Number(dur.value) || 15))) : Math.min(8, Math.max(4, Math.round(Number(dur.value) || 8)));
       dur.value = scene.duration; saveProject(); updateSummary();
     });
     const del = document.createElement("button");
@@ -547,7 +558,8 @@ function renderScenes() {
     } else if (scene.status === "completed") {
       const meta = document.createElement("div"); meta.className = "meta";
       meta.textContent = "Scene ini selesai pada sesi sebelumnya, tetapi file klipnya tidak tersimpan di browser. " +
-        "Tekan \u201CLanjutkan yang belum selesai\u201D untuk mengambil ulang dari ID job bila masih tersedia di provider.";
+        "Tekan \u201CLanjutkan yang belum selesai\u201D: untuk fal.ai klip diambil ulang dari ID job bila masih tersedia; " +
+        "untuk Gemini Omni klip akan digenerate ulang (berbayar lagi) karena responsnya sinkron.";
       card.appendChild(meta);
     }
     wrap.appendChild(card);
@@ -610,7 +622,7 @@ function demoStoryboard() {
 async function claudeStoryboard() {
   readFormToState();
   const key = $("keyClaude").value.trim();
-  if (!key) { alert("Masukkan API key Anthropic / Claude dulu (langkah 1). Claude hanya menulis storyboard; video tetap butuh key Veo/Sora/fal."); return; }
+  if (!key) { alert("Masukkan API key Anthropic / Claude dulu (langkah 1). Claude hanya menulis storyboard; video tetap butuh key Gemini Omni atau fal.ai."); return; }
   if (!state.mainPrompt.trim()) { alert("Isi prompt utama dulu."); return; }
   const durations = splitDuration(state.totalDuration, state.clipSeconds, state.provider);
   const n = durations.length;
@@ -682,16 +694,12 @@ async function claudeStoryboard() {
   }
 }
 
-/* ================= Provider: Veo ================= */
+/* ================= Panggilan provider ================= */
 async function fetchOrCors(url, options, providerLabel) {
   try {
     return await fetch(url, options);
   } catch (err) {
     if (err && err.name === "AbortError") throw err;
-    if (providerLabel === "OpenAI Sora") {
-      throw new Error("Panggilan langsung ke OpenAI dari browser terblokir (kemungkinan CORS). " +
-        "Gunakan provider Veo atau fal.ai, atau proxy milikmu sendiri.");
-    }
     throw new Error("Gagal jaringan saat memanggil " + providerLabel + " (mungkin CORS/koneksi): " + (err.message || err));
   }
 }
@@ -710,87 +718,79 @@ async function pollUntil(fn, intervalMs, timeoutMs, signal, onTick) {
     await sleep(intervalMs, signal);
   }
 }
-async function veoScene(scene, key, signal, idx) {
-  const headers = { "content-type": "application/json", "x-goog-api-key": key };
-  let operationName = scene.job && scene.job.operationName ? scene.job.operationName : "";
-  if (!operationName) {
-    const durationSeconds = [4, 6, 8].includes(scene.duration) ? scene.duration : 8;
-    const parameters = { aspectRatio: state.aspect, resolution: state.resolution, durationSeconds: durationSeconds };
-    if (state.negativePrompt.trim()) parameters.negativePrompt = state.negativePrompt.trim();
-    const res = await fetchOrCors(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(state.model) + ":predictLongRunning",
-      { method: "POST", headers: headers, signal: signal,
-        body: JSON.stringify({ instances: [{ prompt: scene.prompt }], parameters: parameters }) },
-      "Google Veo");
-    if (!res.ok) throw await errorFromResponse(res, "Veo");
-    const data = await res.json();
-    operationName = data.name || "";
-    if (!operationName) throw new Error("Veo tidak mengembalikan nama operation.");
-    scene.job = { operationName: operationName };
-    scene.jobId = operationName;
-    saveProject(); renderScenes();
-    log("Scene " + idx + ": job Veo terkirim (" + operationName + ").");
-  } else {
-    log("Scene " + idx + ": melanjutkan polling job Veo " + operationName + ".");
-  }
-  const op = await pollUntil(async () => {
-    const res = await fetchOrCors(
-      "https://generativelanguage.googleapis.com/v1beta/" + operationName,
-      { headers: { "x-goog-api-key": key }, signal: signal }, "Google Veo");
-    if (!res.ok) throw await errorFromResponse(res, "Veo polling");
-    const data = await res.json();
-    if (data.error) throw new Error("Veo error: " + JSON.stringify(data.error).slice(0, 300));
-    return data.done ? { done: true, value: data } : { done: false };
-  }, 10000, 15 * 60 * 1000, signal, (sec) => { scene.note = "Menunggu Veo... " + sec + " dtk"; renderScenes(); });
-  const resp = op.response || {};
-  const gvr = resp.generateVideoResponse || resp;
-  const samples = gvr.generatedSamples || gvr.generatedVideos || resp.generatedVideos || [];
-  const first = samples[0] || {};
-  const uri = (first.video && first.video.uri) || first.uri || "";
-  if (!uri) throw new Error("Veo selesai tetapi URI video tidak ditemukan di respons.");
-  const dl = await fetchOrCors(uri, { headers: { "x-goog-api-key": key }, signal: signal }, "Google Veo");
-  if (!dl.ok) throw await errorFromResponse(dl, "Download video Veo");
-  return await dl.blob();
+/* ================= Provider: Google Gemini Omni (Interactions API) ================= */
+function base64ToBlob(b64, mime) {
+  const clean = String(b64).replace(/^data:[^;]+;base64,/, "");
+  const bin = atob(clean);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime || "video/mp4" });
 }
-
-/* ================= Provider: Sora ================= */
-async function soraScene(scene, key, signal, idx) {
-  const headers = { "content-type": "application/json", "Authorization": "Bearer " + key };
-  let jobId = scene.job && scene.job.id ? scene.job.id : "";
-  if (!jobId) {
-    const res = await fetchOrCors("https://api.openai.com/v1/videos", {
-      method: "POST", headers: headers, signal: signal,
-      body: JSON.stringify({ model: state.model, prompt: scene.prompt,
-        seconds: String(scene.duration), size: state.resolution })
-    }, "OpenAI Sora");
-    if (!res.ok) throw await errorFromResponse(res, "Sora");
-    const data = await res.json();
-    jobId = data.id || "";
-    if (!jobId) throw new Error("Sora tidak mengembalikan ID job.");
-    scene.job = { id: jobId }; scene.jobId = jobId;
-    saveProject(); renderScenes();
-    log("Scene " + idx + ": job Sora terkirim (" + jobId + ").");
-  } else {
-    log("Scene " + idx + ": melanjutkan polling job Sora " + jobId + ".");
-  }
-  await pollUntil(async () => {
-    const res = await fetchOrCors("https://api.openai.com/v1/videos/" + encodeURIComponent(jobId),
-      { headers: { "Authorization": "Bearer " + key }, signal: signal }, "OpenAI Sora");
-    if (!res.ok) throw await errorFromResponse(res, "Sora polling");
-    const data = await res.json();
-    if (data.status === "completed") return { done: true, value: data };
-    if (data.status === "failed") {
-      throw new Error("Sora gagal: " + ((data.error && data.error.message) || JSON.stringify(data.error || {}).slice(0, 300)));
+function extractOmniVideo(data) {
+  if (!data || typeof data !== "object") return null;
+  if (data.output_video && data.output_video.data) return data.output_video;
+  const steps = Array.isArray(data.steps) ? data.steps : [];
+  for (const step of steps) {
+    if (step && step.type === "model_output" && Array.isArray(step.content)) {
+      for (const item of step.content) {
+        if (item && item.type === "video" && (item.data || item.uri || item.url || item.file_uri)) return item;
+      }
     }
-    scene.note = "Status Sora: " + (data.status || "diproses") +
-      (typeof data.progress === "number" ? " (" + data.progress + "%)" : "");
+  }
+  // Varian longgar: cari item video di mana pun di steps/content.
+  for (const step of steps) {
+    const content = step && Array.isArray(step.content) ? step.content : [];
+    for (const item of content) {
+      if (item && item.type === "video" && (item.data || item.uri || item.url || item.file_uri)) return item;
+    }
+  }
+  return null;
+}
+async function omniScene(scene, key, signal, idx) {
+  // Omni sinkron lewat Interactions API (bukan polling operation).
+  const duration = Math.min(15, Math.max(3, Math.round(scene.duration) || 15));
+  let prompt = scene.prompt;
+  if (state.negativePrompt.trim()) prompt += "\nAvoid: " + state.negativePrompt.trim();
+  const started = Date.now();
+  const timer = setInterval(() => {
+    scene.note = "Menunggu Gemini Omni... " + Math.round((Date.now() - started) / 1000) + " dtk";
     renderScenes();
-    return { done: false };
-  }, 5000, 20 * 60 * 1000, signal);
-  const dl = await fetchOrCors("https://api.openai.com/v1/videos/" + encodeURIComponent(jobId) + "/content",
-    { headers: { "Authorization": "Bearer " + key }, signal: signal }, "OpenAI Sora");
-  if (!dl.ok) throw await errorFromResponse(dl, "Download video Sora");
-  return await dl.blob();
+  }, 10000);
+  let data;
+  try {
+    const res = await fetchOrCors("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      signal: signal,
+      body: JSON.stringify({
+        model: state.model || "gemini-omni-1.2-flash",
+        input: prompt,
+        response_format: { type: "video", duration: duration + "s",
+          aspect_ratio: state.aspect, resolution: state.resolution }
+      })
+    }, "Google Gemini Omni");
+    if (!res.ok) throw await errorFromResponse(res, "Gemini Omni");
+    data = await res.json();
+  } finally {
+    clearInterval(timer);
+  }
+  if (data && data.error) throw new Error("Gemini Omni error: " + JSON.stringify(data.error).slice(0, 300));
+  const interactionId = data && (data.id || data.interaction_id || data.name);
+  if (interactionId) { scene.jobId = String(interactionId); scene.job = { interactionId: String(interactionId) }; }
+  const item = extractOmniVideo(data);
+  if (!item) throw new Error("Gemini Omni selesai tetapi data video tidak ditemukan di respons (steps/model_output/content).");
+  if (item.data) {
+    log("Scene " + idx + ": klip Omni diterima (" + duration + " detik, " + state.resolution + ").");
+    return base64ToBlob(item.data, item.mime_type || item.mimeType || "video/mp4");
+  }
+  const uri = item.uri || item.url || item.file_uri;
+  if (uri) {
+    scene.remoteUrl = uri;
+    const dl = await fetchOrCors(uri, { headers: { "x-goog-api-key": key }, signal: signal }, "Google Gemini Omni");
+    if (!dl.ok) throw await errorFromResponse(dl, "Download video Omni (file mungkin belum ACTIVE)");
+    return await dl.blob();
+  }
+  throw new Error("Gemini Omni tidak mengembalikan data base64 maupun URI video.");
 }
 
 /* ================= Provider: fal.ai ================= */
@@ -849,8 +849,7 @@ async function processScene(scene, idx, key, signal) {
   scene.status = "processing"; scene.error = ""; scene.note = "Mengirim ke " + PROVIDERS[state.provider].label + "...";
   saveProject(); renderScenes();
   let blob = null;
-  if (state.provider === "veo") blob = await veoScene(scene, key, signal, idx);
-  else if (state.provider === "sora") blob = await soraScene(scene, key, signal, idx);
+  if (state.provider === "omni") blob = await omniScene(scene, key, signal, idx);
   else blob = await falScene(scene, key, signal, idx);
   if (blob) {
     const old = clipBlobs.get(scene.id);
@@ -891,7 +890,7 @@ async function runGenerate(mode) {
       } catch (err) {
         if (err && err.name === "AbortError") {
           s.status = "stopped";
-          s.note = "Dihentikan user. " + (s.jobId ? "Job provider yang sudah terkirim: " + s.jobId + " — gunakan Lanjutkan untuk polling lagi." : "Belum ada job terkirim.");
+          s.note = "Dihentikan user. " + (s.jobId ? "ID job/interaksi provider: " + s.jobId + " (fal.ai bisa dilanjutkan polling-nya; Omni yang dibatalkan di browser mungkin tetap diproses/ditagih provider)." : "Belum ada job terkirim.");
           saveProject(); renderScenes();
           log("Scene " + i + " dihentikan.");
           break;
@@ -913,9 +912,9 @@ async function runGenerate(mode) {
 /* ================= Merge dengan ffmpeg.wasm ================= */
 function targetSize() {
   const portrait = state.aspect === "9:16";
-  const is1080 = /1080/.test(state.resolution);
-  if (portrait) return is1080 ? [1080, 1920] : [720, 1280];
-  return is1080 ? [1920, 1080] : [1280, 720];
+  const dims = { "360p": [640, 360], "720p": [1280, 720], "1080p": [1920, 1080], "4k": [3840, 2160] };
+  const d = dims[state.resolution] || dims["720p"];
+  return portrait ? [d[1], d[0]] : d;
 }
 async function mergeClips() {
   readFormToState();
@@ -1038,6 +1037,7 @@ function importProject(file) {
     if (!data || typeof data !== "object" || !Array.isArray(data.scenes)) throw new Error("Format project tidak dikenal.");
     delete data.apiKey; delete data.keys; delete data.key;
     state = Object.assign(state, data);
+    normalizeState();
     state.totalDuration = clampDuration(state.totalDuration);
     clipBlobs.clear();
     syncFormFromState(); saveProject(); renderScenes();
@@ -1063,10 +1063,10 @@ function init() {
       syncProviderUI(); saveProject(); updateSummary();
     });
   });
-  ["keyVeo", "keySora", "keyFal", "keyClaude"].forEach((id) => $(id).addEventListener("input", saveKeysIfAllowed));
+  ["keyOmni", "keyFal", "keyClaude"].forEach((id) => $(id).addEventListener("input", saveKeysIfAllowed));
   $("rememberKeys").addEventListener("change", saveKeysIfAllowed);
   $("deleteKeys").addEventListener("click", () => {
-    ["keyVeo", "keySora", "keyFal", "keyClaude"].forEach((id) => { $(id).value = ""; });
+    ["keyOmni", "keyFal", "keyClaude"].forEach((id) => { $(id).value = ""; });
     $("rememberKeys").checked = false;
     try { localStorage.removeItem(KEYS_KEY); } catch (e) {}
     log("Semua API key dihapus dari halaman dan localStorage.");

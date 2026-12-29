@@ -1,37 +1,56 @@
 # Video AI Studio
 
 Aplikasi web satu file (`index.html`) untuk membuat video total **30 detik sampai 5 menit**
-memakai API key video milikmu sendiri: **Google Veo**, **OpenAI Sora**, atau **fal.ai**.
-Storyboard per scene bisa ditulis otomatis oleh **Claude** (opsional).
+memakai API key video milikmu sendiri: **Google Gemini Omni 1.2 Flash** (provider utama)
+atau **Veo 3.1 lewat fal.ai**. Storyboard per scene bisa ditulis otomatis oleh **Claude** (opsional).
 
 Tidak ada server dan tidak ada backend. Semua berjalan di browser, jadi cocok di-hosting
 gratis di **GitHub Pages**.
 
+## Perubahan provider (per 29 Des 2026)
+
+- **OpenAI Sora 2 / Videos API sudah dimatikan 24 Sep 2026** dan tidak ada pengganti
+  satu-satu dari OpenAI. Karena itu aplikasi ini **tidak lagi menyediakan provider Sora**
+  dan tidak meminta API key OpenAI.
+- **Semua model Veo di Gemini Developer API (Veo 2.0/3.0/3.1 Preview) dimatikan
+  22 Okt 2026**; endpoint lama untuk model `veo-*` mengembalikan 404.
+- Pengganti resmi di Gemini API adalah **`gemini-omni-1.2-flash`** lewat Interactions API:
+  klip **3–15 detik** (bilangan bulat, bawaan 10 detik), rasio 16:9 / 9:16,
+  resolusi 360p / 720p / 1080p / 4k, audio bawaan, dan **hanya untuk Paid Tier**
+  (billing Google harus aktif).
+- **Veo 3.1 lewat fal.ai** (`fal-ai/veo3.1/fast`, `fal-ai/veo3.1`) masih menjadi jalur
+  yang hidup menurut halaman model fal, jadi tetap disediakan sebagai pilihan kedua.
+
+Project lama yang tersimpan di browser dengan provider Veo/Sora dimigrasikan otomatis
+(Veo → Omni, Sora → fal.ai) tanpa menghapus storyboard; job lama tidak bisa dilanjutkan,
+jadi scene perlu digenerate ulang. API key Google lama yang tersimpan dipakai untuk Omni;
+key Sora lama dibuang.
+
 ## Kenapa video panjang = banyak klip?
 
-API video saat ini hanya membuat klip pendek per panggilan:
+API video hanya membuat klip pendek per panggilan:
 
 | Provider | Durasi per klip |
 |---|---|
-| Google Veo | 4 / 6 / 8 detik |
-| OpenAI Sora | 4 / 8 / 12 / 16 / 20 detik (tergantung model) |
-| fal.ai (Veo) | 4 / 6 / 8 detik |
+| Google Gemini Omni 1.2 Flash | 3–15 detik |
+| fal.ai (Veo 3.1) | 4 / 6 / 8 detik |
 
-Aplikasi ini memecah durasi total menjadi beberapa *scene*/klip, menggenerate-nya
-**satu per satu** (agar tidak kena rate limit), lalu menggabungkannya menjadi satu MP4
-dengan ffmpeg.wasm langsung di browser.
+Aplikasi ini memecah durasi total menjadi beberapa *scene*/klip (misalnya 30 detik =
+15+15 di Omni, 5 menit = 20 klip × 15 detik), menggenerate-nya **satu per satu**
+(agar tidak kena rate limit), lalu menggabungkannya menjadi satu MP4 dengan
+ffmpeg.wasm langsung di browser.
 
 Konsekuensinya:
 
 - **Biaya per detik.** Video 5 menit = 300 detik yang ditagihkan provider.
-  Contoh kasar: Sora-2 sekitar $0,10/detik (720p) → 300 detik ≈ $30.
-  Veo dan fal.ai tergantung model. Aplikasi menampilkan estimasi sebelum generate,
-  tetapi selalu cek harga resmi provider.
+  Perkiraan harga Omni: sekitar $0,023/detik (360p), $0,07/detik (720p),
+  $0,104/detik (1080p), $0,209/detik (4k) — jadi 300 detik pada 720p kira-kira $21.
+  Aplikasi menampilkan perkiraan sebelum generate, tetapi selalu cek harga resmi Google/fal.
 - **Kontinuitas antar-klip tidak sempurna.** Karakter, pakaian, dan latar bisa sedikit
   berubah antar-scene. Storyboard yang konsisten (atau storyboard Claude) membantu,
   tetapi tidak menjamin hasil mulus seperti satu video utuh.
-- **Total aktual bisa berbeda beberapa detik** dari target, karena durasi klip diskret
-  (misalnya kelipatan 4 atau 8 detik).
+- Untuk fal.ai, total aktual bisa berbeda beberapa detik dari target karena durasi
+  klip diskret (4/6/8 detik). Untuk Omni totalnya tepat sesuai target.
 
 ## Bisakah API key Claude dipakai membuat video?
 
@@ -41,12 +60,13 @@ tidak bisa menggenerate video.
 Di aplikasi ini Claude dipakai secara opsional hanya untuk **menulis storyboard**:
 judul dan prompt Bahasa Inggris per scene dengan kontinuitas visual (karakter, gaya,
 pencahayaan sama), termasuk dialog/narasi bila kamu memintanya. Setelah storyboard jadi,
-pembuatan videonya tetap membutuhkan API key **Veo, Sora, atau fal.ai**.
+pembuatan videonya tetap membutuhkan API key **Gemini (Omni) atau fal.ai**.
 
 ## Cara pakai
 
 1. Buka `index.html` (dari GitHub Pages atau file lokal).
 2. **Langkah 1** — Pilih provider video dan masukkan API key-nya.
+   Untuk Omni, akun Google harus **Paid Tier** (billing aktif).
    Key Claude (opsional) diisi hanya bila ingin storyboard otomatis.
    Centang "Simpan API key" hanya di komputer pribadi.
 3. **Langkah 2** — Pilih model, rasio 16:9 / 9:16, resolusi, durasi total (30–300 detik),
@@ -55,7 +75,7 @@ pembuatan videonya tetap membutuhkan API key **Veo, Sora, atau fal.ai**.
    **Storyboard otomatis dengan Claude**. Edit prompt tiap scene bila perlu.
    Tombol **Uji tampilan (tanpa API)** membuat storyboard contoh tanpa panggilan API,
    untuk melihat alurnya dulu.
-5. **Langkah 4** — Klik **Generate semua scene**, baca konfirmasi jumlah klip + estimasi
+5. **Langkah 4** — Klik **Generate semua scene**, baca konfirmasi jumlah klip + perkiraan
    biaya, lalu tunggu. Klip dibuat satu per satu; ada progress, tombol **Berhenti**,
    **Ulangi scene gagal saja**, dan **Lanjutkan yang belum selesai**.
    Setiap klip yang selesai bisa dipreview dan diunduh satuan.
@@ -66,12 +86,9 @@ pembuatan videonya tetap membutuhkan API key **Veo, Sora, atau fal.ai**.
 
 ## Cara mendapatkan API key
 
-- **Google Veo (Gemini API):** <https://aistudio.google.com/apikey>
-  Model bawaan aplikasi: `veo-3.1-fast-generate-preview`
-  (alternatif: `veo-3.1-generate-preview`, `veo-3.1-lite-generate-preview`).
-  Akses Veo berbayar; pastikan billing akun Google aktif.
-- **OpenAI Sora:** <https://platform.openai.com/api-keys>
-  Model: `sora-2` dan `sora-2-pro`. Ukuran 1920×1080 / 1080×1920 hanya untuk `sora-2-pro`.
+- **Google Gemini Omni:** <https://aistudio.google.com/apikey>
+  Model bawaan aplikasi: `gemini-omni-1.2-flash`. **Paid Tier saja** — pastikan
+  billing akun Google aktif, kalau tidak panggilan akan ditolak.
 - **fal.ai:** <https://fal.ai/dashboard/keys>
   Model bawaan: `fal-ai/veo3.1/fast` (alternatif: `fal-ai/veo3.1`).
 - **Claude (opsional, storyboard saja):** <https://console.anthropic.com/settings/keys>
@@ -107,17 +124,21 @@ header tersebut. Library ffmpeg dimuat dari CDN jsdelivr hanya saat tombol gabun
 
 ## Batasan yang jujur
 
-- **CORS OpenAI:** panggilan langsung dari browser ke API OpenAI dapat diblokir CORS.
-  Bila generate Sora gagal dengan pesan jaringan/CORS, gunakan Veo atau fal.ai,
-  atau jalankan proxy milikmu sendiri. Aplikasi ini tidak menyediakan proxy.
-- **Penggabungan di browser itu berat.** Video 5 menit pada 1080p bisa lambat atau
+- **Generate asli belum teruji tanpa API key berbayar.** Jalur Omni mengikuti bentuk
+  REST Interactions API yang terverifikasi (`POST /v1beta/interactions`, respons sinkron
+  berisi video base64 di `steps[].content[]`), dan jalur fal mengikuti queue API fal,
+  tetapi hasil akhirnya bergantung pada akun, kuota, dan kebijakan provider.
+- **Omni sinkron:** satu panggilan menunggu sampai klip jadi (bisa beberapa menit).
+  Menekan Berhenti membatalkan penantian di browser, tetapi provider mungkin tetap
+  memproses dan menagihnya. Klip Omni yang sudah selesai pada sesi sebelumnya tidak
+  bisa diambil ulang dari ID — tombol Lanjutkan akan menggenerate ulang (berbayar lagi).
+  Untuk fal.ai, job yang sudah terkirim bisa dilanjutkan polling-nya dari ID job.
+- **Penggabungan di browser itu berat.** Video 5 menit pada 1080p/4k bisa lambat atau
   kehabisan memori, terutama di HP. **720p lebih disarankan** untuk video panjang.
   Bila ffmpeg gagal dimuat (CDN/offline), klip satuan tetap bisa diunduh dan
   digabungkan dengan editor video lain.
 - **Kontinuitas antar-klip tidak sempurna** (lihat penjelasan di atas).
-- **Biaya nyata** ditentukan provider; estimasi di aplikasi hanya perkiraan kasar.
-- Job provider yang sudah terkirim tetap bisa ditagihkan provider walaupun kamu
-  menekan Berhenti di tengah jalan. ID job tersimpan agar bisa dilanjutkan polling-nya.
+- **Biaya nyata** ditentukan provider; perkiraan di aplikasi hanya perkiraan kasar.
 - Nama model, batas durasi, dan harga provider bisa berubah; kolom model di aplikasi
   sengaja bisa diedit manual.
 
