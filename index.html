@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video AI Studio — Buat Video 30 Detik sampai 5 Menit</title>
+<meta name="description" content="Buat video panjang dari API key Veo, Sora, atau fal.ai milikmu sendiri. Storyboard otomatis opsional dengan Claude.">
+<style>
+:root{
+  --bg:#0b0e14; --bg2:#11151f; --card:#161b28; --card2:#1b2233; --line:#262f45;
+  --text:#e8ecf5; --muted:#98a2b8; --accent:#6c8cff; --accent2:#9b6cff; --ok:#3ecf8e;
+  --warn:#ffb454; --err:#ff6b6b; --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1100px 500px at 80% -10%,#1d2745 0%,var(--bg) 55%);color:var(--text);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.55}
+a{color:var(--accent)}
+header{padding:28px 20px 8px;max-width:1180px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:14px}
+.logo svg{flex:0 0 auto}
+h1{font-size:clamp(24px,4vw,36px);margin:0;letter-spacing:.2px}
+h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);max-width:820px;margin:8px 0 0}
+main{max-width:1180px;margin:0 auto;padding:18px 20px 60px;display:grid;gap:18px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.card h2{margin:0 0 6px;font-size:19px;display:flex;align-items:center;gap:10px}
+.step{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:14px;font-weight:700;flex:0 0 auto}
+.hint{color:var(--muted);font-size:14px;margin:4px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:600;letter-spacing:.2px}
+input[type=text],input[type=password],input[type=number],select,textarea{
+  width:100%;background:#0d1119;border:1px solid var(--line);color:var(--text);border-radius:10px;
+  padding:10px 12px;font-size:15px;font-family:inherit}
+textarea{resize:vertical;min-height:44px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:0 1 auto}
+.grow{flex:1 1 200px}
+button{background:#232c42;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 16px;
+  font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;transition:filter .15s,transform .05s}
+button:hover:not(:disabled){filter:brightness(1.18)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff}
+button.danger{background:#3a1f28;border-color:#5c2b3a;color:#ffb3b3}
+button.small{padding:6px 10px;font-size:13px;border-radius:8px}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--muted);cursor:pointer}
+.check input{margin-top:3px;accent-color:var(--accent);width:16px;height:16px}
+.provider-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.provider-tabs button[aria-pressed=true]{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none}
+.notice{border:1px solid #4a3d1f;background:#241d10;color:#ffd9a0;border-radius:10px;padding:12px 14px;font-size:14px}
+.notice.blue{border-color:#27406b;background:#101a2e;color:#bcd2ff}
+.notice.red{border-color:#5c2b3a;background:#2a141c;color:#ffc4c4}
+.notice.green{border-color:#1f4a36;background:#0f241a;color:#a9e8c8}
+.hidden{display:none!important}
+.scene{border:1px solid var(--line);border-radius:12px;padding:14px;background:#10141f;display:grid;gap:10px}
+.scene-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.scene-head strong{font-size:15px}
+.badge{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.badge.pending{color:var(--muted)} .badge.processing{color:var(--warn);border-color:#4a3d1f}
+.badge.completed{color:var(--ok);border-color:#1f4a36} .badge.failed{color:var(--err);border-color:#5c2b3a}
+.badge.stopped{color:var(--warn);border-color:#4a3d1f}
+.scene video{width:100%;max-height:340px;border-radius:10px;background:#000}
+.scene .meta{font-size:13px;color:var(--muted);word-break:break-all}
+.progress-wrap{background:#0d1119;border:1px solid var(--line);border-radius:999px;height:16px;overflow:hidden}
+.progress-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
+pre.log{background:#070a10;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px;
+  max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;color:#b9c4da}
+video.final{width:100%;max-height:520px;border-radius:12px;background:#000}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:13.5px}
+.kbd{background:#0d1119;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:12.5px}
+@media(max-width:640px){.card{padding:16px}button{padding:10px 12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="9" width="42" height="30" rx="7" fill="none" stroke="#6c8cff" stroke-width="3"/><path d="M20 17.5v13l11-6.5z" fill="#9b6cff"/></svg>
+    <h1>Video <span class="grad">AI Studio</span></h1>
+  </div>
+  <p class="sub">Buat video total <strong>30 detik sampai 5 menit</strong> memakai API key video milikmu sendiri
+  (Google Veo, OpenAI Sora, atau fal.ai). API video hanya membuat klip pendek per panggilan, jadi aplikasi ini
+  memecah durasi menjadi beberapa <em>scene</em>/klip, membuatnya satu per satu, lalu menggabungkannya menjadi satu MP4
+  langsung di browser kamu.</p>
+</header>
+
+<main>
+  <div id="demoBanner" class="notice blue hidden">Mode uji tampilan: storyboard contoh di bawah dibuat tanpa panggilan API apa pun.
+  Tidak ada video yang digenerate. Masukkan API key provider video untuk membuat video sungguhan.</div>
+
+  <!-- 1. Provider & API key -->
+  <section class="card" aria-labelledby="h-provider">
+    <h2><span class="step">1</span><span id="h-provider">Provider video &amp; API key</span></h2>
+    <p class="hint">API key hanya dipakai dari browser kamu untuk memanggil provider yang kamu pilih.
+    Key tidak pernah dikirim ke server lain, tidak masuk URL, dan tidak ikut ekspor project.</p>
+    <div class="provider-tabs" role="group" aria-label="Pilih provider video">
+      <button type="button" data-provider="veo" aria-pressed="true">Google Veo (Gemini API)</button>
+      <button type="button" data-provider="sora" aria-pressed="false">OpenAI Sora</button>
+      <button type="button" data-provider="fal" aria-pressed="false">fal.ai</button>
+    </div>
+    <div class="grid">
+      <div>
+        <label for="keyVeo">API key Google (Gemini API / Veo)</label>
+        <input type="password" id="keyVeo" autocomplete="off" placeholder="AIza...">
+      </div>
+      <div>
+        <label for="keySora">API key OpenAI (Sora)</label>
+        <input type="password" id="keySora" autocomplete="off" placeholder="sk-...">
+      </div>
+      <div>
+        <label for="keyFal">API key fal.ai</label>
+        <input type="password" id="keyFal" autocomplete="off" placeholder="key fal.ai kamu">
+      </div>
+      <div>
+        <label for="keyClaude">API key Anthropic / Claude (opsional, hanya storyboard)</label>
+        <input type="password" id="keyClaude" autocomplete="off" placeholder="sk-ant-...">
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <label class="check grow"><input type="checkbox" id="rememberKeys">
+        <span>Simpan API key di browser ini (localStorage). Jangan centang di komputer bersama.</span></label>
+      <button type="button" id="deleteKeys" class="danger small">Hapus semua API key</button>
+    </div>
+    <div class="notice" style="margin-top:14px">
+      <strong>Soal API key Claude:</strong> Claude tidak punya model pembuat video, jadi key Claude
+      <strong>tidak bisa</strong> dipakai untuk generate video. Di aplikasi ini Claude hanya dipakai secara opsional
+      untuk menulis storyboard/prompt per scene (langkah 3). Pembuatan videonya tetap butuh key Veo, Sora, atau fal.ai.
+    </div>
+    <p class="hint" style="margin-top:12px">Belum punya key?
+      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> ·
+      <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI Platform</a> ·
+      <a href="https://fal.ai/dashboard/keys" target="_blank" rel="noopener">fal.ai Dashboard</a> ·
+      <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic Console</a>.
+      Semua provider video berbayar per detik; cek harga resmi sebelum generate banyak klip.</p>
+    <div id="corsNotice" class="notice red hidden">Catatan Sora: OpenAI dapat memblokir panggilan langsung dari browser
+    (CORS). Bila generate Sora gagal dengan pesan jaringan/CORS, gunakan provider Veo atau fal.ai, atau jalankan proxy
+    milikmu sendiri. Aplikasi ini tidak menyediakan proxy.</div>
+  </section>
+
+  <!-- 2. Pengaturan video -->
+  <section class="card" aria-labelledby="h-settings">
+    <h2><span class="step">2</span><span id="h-settings">Pengaturan video</span></h2>
+    <div class="grid">
+      <div>
+        <label for="model">Model (bisa diedit)</label>
+        <input type="text" id="model" list="modelList" autocomplete="off">
+        <datalist id="modelList"></datalist>
+      </div>
+      <div>
+        <label for="aspect">Rasio aspek</label>
+        <select id="aspect">
+          <option value="16:9">16:9 (landscape)</option>
+          <option value="9:16">9:16 (portrait / Shorts / Reels)</option>
+        </select>
+      </div>
+      <div>
+        <label for="resolution">Resolusi / ukuran</label>
+        <select id="resolution"></select>
+      </div>
+      <div>
+        <label for="clipSeconds">Durasi per klip (detik)</label>
+        <select id="clipSeconds"></select>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div>
+        <label for="totalDurationRange">Durasi total: <span id="totalDurationLabel">60</span> detik (30–300)</label>
+        <input type="range" id="totalDurationRange" min="30" max="300" step="5" value="60">
+      </div>
+      <div>
+        <label for="totalDuration">Durasi total (angka, detik)</label>
+        <input type="number" id="totalDuration" min="30" max="300" step="1" value="60">
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <label for="mainPrompt">Prompt utama / ide video</label>
+      <textarea id="mainPrompt" rows="4" placeholder="Contoh: Seekor kucing oranye memakai jas hujan kuning berjalan menyusuri gang kota tua saat gerimis, lalu menemukan payung merah dan tersenyum ke kamera."></textarea>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div>
+        <label for="visualStyle">Gaya visual</label>
+        <input type="text" id="visualStyle" placeholder="Contoh: sinematik, cahaya sore hangat, realistis">
+      </div>
+      <div>
+        <label for="negativePrompt">Negative prompt (Veo / fal, opsional)</label>
+        <input type="text" id="negativePrompt" placeholder="Contoh: teks, watermark, wajah berubah, tangan cacat">
+      </div>
+      <div>
+        <label for="dialogueLang">Bahasa dialog / narasi (opsional)</label>
+        <input type="text" id="dialogueLang" placeholder="Contoh: Bahasa Indonesia">
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Storyboard -->
+  <section class="card" aria-labelledby="h-storyboard">
+    <h2><span class="step">3</span><span id="h-storyboard">Storyboard</span></h2>
+    <p class="hint">Durasi total dipecah menjadi klip-klip pendek sesuai batas provider
+    (Veo/fal 8 detik, Sora sampai 20 detik). Prompt tiap scene bisa kamu edit sebelum generate.
+    Kontinuitas antar-klip tidak sempurna: karakter dan latar bisa sedikit berubah antar-scene.</p>
+    <div class="row">
+      <button type="button" id="makeStoryboard" class="primary">Buat storyboard</button>
+      <button type="button" id="claudeStoryboard">Storyboard otomatis dengan Claude</button>
+      <button type="button" id="demoBtn">Uji tampilan (tanpa API)</button>
+      <button type="button" id="addScene">Tambah scene</button>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div>
+        <label for="claudeModel">Model Claude (bisa diedit)</label>
+        <input type="text" id="claudeModel" list="claudeModelList" value="claude-sonnet-4-5" autocomplete="off">
+        <datalist id="claudeModelList">
+          <option value="claude-sonnet-4-5"></option>
+          <option value="claude-haiku-4-5"></option>
+          <option value="claude-opus-4-5"></option>
+        </datalist>
+      </div>
+      <div class="notice blue">Claude hanya menulis judul + prompt tiap scene dengan kontinuitas visual.
+      Setelah storyboard jadi, video tetap digenerate oleh Veo/Sora/fal dengan key provider video.</div>
+    </div>
+    <p id="storyboardSummary" class="hint" style="margin-top:14px">Belum ada storyboard.</p>
+    <div id="scenes" style="display:grid;gap:12px"></div>
+  </section>
+
+  <!-- 4. Generate -->
+  <section class="card" aria-labelledby="h-generate">
+    <h2><span class="step">4</span><span id="h-generate">Generate klip</span></h2>
+    <p class="hint">Klip dibuat <strong>satu per satu</strong> (sequential) agar tidak kena rate limit.
+    Video 5 menit berarti puluhan klip dan biaya per detik dari provider — perhatikan estimasi sebelum mulai.</p>
+    <div class="row">
+      <button type="button" id="generateAll" class="primary">Generate semua scene</button>
+      <button type="button" id="resumeBtn">Lanjutkan yang belum selesai</button>
+      <button type="button" id="retryBtn">Ulangi scene gagal saja</button>
+      <button type="button" id="stopBtn" class="danger" disabled>Berhenti</button>
+    </div>
+    <div style="margin-top:16px">
+      <label>Progress keseluruhan — <span id="progressLabel">0/0 scene selesai</span></label>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+    <pre class="log" id="log" aria-live="polite" style="margin-top:14px"></pre>
+  </section>
+
+  <!-- 5. Gabungkan -->
+  <section class="card" aria-labelledby="h-merge">
+    <h2><span class="step">5</span><span id="h-merge">Gabungkan jadi satu MP4</span></h2>
+    <p class="hint">Penggabungan memakai ffmpeg.wasm (single-thread) yang dimuat dari CDN hanya saat tombol ditekan,
+    dan berjalan sepenuhnya di browser kamu. Untuk video 5 menit / 1080p proses ini berat — 720p lebih disarankan.
+    Klip satuan tetap bisa diunduh dari tiap scene bila penggabungan gagal.</p>
+    <div class="row">
+      <button type="button" id="mergeBtn" class="primary">Gabungkan jadi satu MP4</button>
+      <a id="downloadFinal" class="hidden" href="#" download="video-ai-studio.mp4"><button type="button">Download MP4 hasil gabungan</button></a>
+    </div>
+    <div style="margin-top:14px" id="finalWrap" class="hidden">
+      <video class="final" id="finalVideo" controls playsinline></video>
+    </div>
+    <pre class="log hidden" id="ffmpegLog" style="margin-top:14px"></pre>
+  </section>
+
+  <!-- 6. Project -->
+  <section class="card" aria-labelledby="h-project">
+    <h2><span class="step">6</span><span id="h-project">Project</span></h2>
+    <p class="hint">Storyboard, status, dan ID job tersimpan otomatis di browser ini (tanpa API key),
+    jadi refresh halaman tidak menghilangkan pekerjaanmu. File video klip tidak tersimpan — unduh klip yang sudah jadi.</p>
+    <div class="row">
+      <button type="button" id="exportBtn">Ekspor project JSON (tanpa key)</button>
+      <button type="button" id="importBtn">Impor project JSON</button>
+      <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+      <button type="button" id="resetBtn" class="danger">Reset project</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Video AI Studio berjalan 100% di browser (static page, cocok untuk GitHub Pages).
+  Biaya generate ditagihkan provider ke akun pemilik API key. Periksa harga dan syarat tiap provider sebelum produksi besar.
+</footer>
+
+<script>
+"use strict";
+/* ================= Util ================= */
+const $ = (id) => document.getElementById(id);
+const sleep = (ms, signal) => new Promise((resolve, reject) => {
+  const t = setTimeout(resolve, ms);
+  if (signal) signal.addEventListener("abort", () => { clearTimeout(t); reject(new DOMException("Dihentikan", "AbortError")); }, { once: true });
+});
+function log(msg) {
+  const el = $("log");
+  const time = new Date().toLocaleTimeString("id-ID");
+  el.textContent += "[" + time + "] " + msg + "\n";
+  el.scrollTop = el.scrollHeight;
+}
+function uid() { return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function clampDuration(v) { v = Math.round(Number(v) || 60); return Math.min(300, Math.max(30, v)); }
+
+/* ==SPLIT-BEGIN== */
+/* Memecah durasi total menjadi durasi klip yang didukung provider.
+   Veo/fal: klip 4/6/8 detik. Sora: kelipatan 4 sampai batas pilihan user.
+   Total aktual bisa berbeda beberapa detik dari target karena durasi klip diskret. */
+function splitDuration(total, clipSeconds, provider) {
+  total = Math.min(300, Math.max(30, Math.round(total)));
+  const step = provider === "sora" ? 4 : 2;
+  const minClip = 4;
+  const maxClip = provider === "sora" ? clipSeconds : 8;
+  const n = Math.max(1, Math.ceil(total / maxClip));
+  const durations = [];
+  let prevCum = 0;
+  for (let i = 1; i <= n; i++) {
+    let cum;
+    if (i === n) cum = Math.round(total / step) * step;
+    else cum = Math.round((total * i / n) / step) * step;
+    let d = cum - prevCum;
+    d = Math.min(maxClip, Math.max(minClip, d));
+    durations.push(d);
+    prevCum += d;
+  }
+  return durations;
+}
+/* ==SPLIT-END== */
+
+/* ================= State ================= */
+const PROVIDERS = {
+  veo: {
+    label: "Google Veo",
+    models: ["veo-3.1-fast-generate-preview", "veo-3.1-generate-preview", "veo-3.1-lite-generate-preview"],
+    resolutions: ["720p", "1080p"],
+    clipOptions: [8],
+    keyId: "keyVeo"
+  },
+  sora: {
+    label: "OpenAI Sora",
+    models: ["sora-2", "sora-2-pro"],
+    resolutions: ["1280x720", "720x1280", "1920x1080", "1080x1920"],
+    clipOptions: [4, 8, 12, 16, 20],
+    keyId: "keySora"
+  },
+  fal: {
+    label: "fal.ai",
+    models: ["fal-ai/veo3.1/fast", "fal-ai/veo3.1"],
+    resolutions: ["720p", "1080p"],
+    clipOptions: [8],
+    keyId: "keyFal"
+  }
+};
+const STATUS_LABEL = {
+  pending: "menunggu", processing: "diproses", completed: "selesai",
+  failed: "gagal", stopped: "dihentikan"
+};
+let state = {
+  provider: "veo", model: PROVIDERS.veo.models[0], aspect: "16:9", resolution: "720p",
+  clipSeconds: 8, totalDuration: 60, mainPrompt: "", visualStyle: "", negativePrompt: "",
+  dialogueLang: "", claudeModel: "claude-sonnet-4-5", scenes: []
+};
+const clipBlobs = new Map(); // sceneId -> {blob, url}
+let abortController = null;
+let generating = false;
+
+const PROJECT_KEY = "videoAiStudio.project.v1";
+const KEYS_KEY = "videoAiStudio.keys.v1";
+
+function saveProject() {
+  try {
+    const copy = JSON.parse(JSON.stringify(state));
+    localStorage.setItem(PROJECT_KEY, JSON.stringify(copy));
+  } catch (e) { /* localStorage penuh/diblokir: abaikan */ }
+}
+function loadProject() {
+  try {
+    const raw = localStorage.getItem(PROJECT_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data && typeof data === "object") state = Object.assign(state, data);
+    if (!Array.isArray(state.scenes)) state.scenes = [];
+  } catch (e) { /* abaikan */ }
+}
+function getKey(provider) { return $(PROVIDERS[provider].keyId).value.trim(); }
+function saveKeysIfAllowed() {
+  try {
+    if ($("rememberKeys").checked) {
+      localStorage.setItem(KEYS_KEY, JSON.stringify({
+        veo: $("keyVeo").value, sora: $("keySora").value,
+        fal: $("keyFal").value, claude: $("keyClaude").value
+      }));
+    } else {
+      localStorage.removeItem(KEYS_KEY);
+    }
+  } catch (e) { /* abaikan */ }
+}
+function loadKeys() {
+  try {
+    const raw = localStorage.getItem(KEYS_KEY);
+    if (!raw) return;
+    const k = JSON.parse(raw);
+    $("keyVeo").value = k.veo || ""; $("keySora").value = k.sora || "";
+    $("keyFal").value = k.fal || ""; $("keyClaude").value = k.claude || "";
+    $("rememberKeys").checked = true;
+  } catch (e) { /* abaikan */ }
+}
+
+/* ================= UI sync ================= */
+function syncProviderUI() {
+  document.querySelectorAll("[data-provider]").forEach((b) => {
+    b.setAttribute("aria-pressed", b.dataset.provider === state.provider ? "true" : "false");
+  });
+  $("corsNotice").classList.toggle("hidden", state.provider !== "sora");
+  const cfg = PROVIDERS[state.provider];
+  const dl = $("modelList"); dl.textContent = "";
+  cfg.models.forEach((m) => { const o = document.createElement("option"); o.value = m; dl.appendChild(o); });
+  if (!state.model) state.model = cfg.models[0];
+  $("model").value = state.model;
+  const res = $("resolution"); res.textContent = "";
+  cfg.resolutions.forEach((r) => {
+    const o = document.createElement("option"); o.value = r;
+    o.textContent = state.provider === "sora" ? r.replace("x", " × ") : r;
+    if (state.provider === "sora" && (r === "1920x1080" || r === "1080x1920")) o.textContent += " (sora-2-pro)";
+    res.appendChild(o);
+  });
+  if (!cfg.resolutions.includes(state.resolution)) state.resolution = cfg.resolutions[0];
+  res.value = state.resolution;
+  const clip = $("clipSeconds"); clip.textContent = "";
+  cfg.clipOptions.forEach((c) => {
+    const o = document.createElement("option"); o.value = String(c); o.textContent = c + " detik";
+    clip.appendChild(o);
+  });
+  if (!cfg.clipOptions.includes(state.clipSeconds)) state.clipSeconds = cfg.clipOptions[cfg.clipOptions.length - 1];
+  clip.value = String(state.clipSeconds);
+  clip.disabled = cfg.clipOptions.length === 1;
+}
+function syncFormFromState() {
+  $("aspect").value = state.aspect;
+  $("totalDuration").value = state.totalDuration;
+  $("totalDurationRange").value = state.totalDuration;
+  $("totalDurationLabel").textContent = state.totalDuration;
+  $("mainPrompt").value = state.mainPrompt;
+  $("visualStyle").value = state.visualStyle;
+  $("negativePrompt").value = state.negativePrompt;
+  $("dialogueLang").value = state.dialogueLang;
+  $("claudeModel").value = state.claudeModel || "claude-sonnet-4-5";
+  syncProviderUI();
+}
+function readFormToState() {
+  state.model = $("model").value.trim();
+  state.aspect = $("aspect").value;
+  state.resolution = $("resolution").value;
+  state.clipSeconds = Number($("clipSeconds").value) || 8;
+  state.totalDuration = clampDuration($("totalDuration").value);
+  state.mainPrompt = $("mainPrompt").value;
+  state.visualStyle = $("visualStyle").value;
+  state.negativePrompt = $("negativePrompt").value;
+  state.dialogueLang = $("dialogueLang").value;
+  state.claudeModel = $("claudeModel").value.trim() || "claude-sonnet-4-5";
+}
+function estimateText() {
+  const totalSec = state.scenes.reduce((a, s) => a + (Number(s.duration) || 0), 0);
+  if (!state.scenes.length) return "";
+  if (state.provider === "veo") {
+    const lo = (totalSec * 0.10).toFixed(2), hi = (totalSec * 0.40).toFixed(2);
+    return "Estimasi kasar Veo: sekitar $" + lo + "–$" + hi + " untuk " + totalSec +
+      " detik (asumsi $0,10–$0,40/detik tergantung model; ini perkiraan, cek harga resmi Google).";
+  }
+  if (state.provider === "sora") {
+    const isPro = /pro/.test(state.model);
+    const is1080 = /1920|1080x1920/.test(state.resolution);
+    if (is1080) return "Estimasi Sora 1080p: cek harga resmi OpenAI untuk model ini sebelum generate.";
+    const rate = isPro ? 0.30 : 0.10;
+    return "Estimasi Sora: sekitar $" + (totalSec * rate).toFixed(2) + " untuk " + totalSec +
+      " detik (asumsi $" + rate.toFixed(2) + "/detik pada 720p; cek harga resmi OpenAI).";
+  }
+  return "Estimasi fal.ai: tergantung model yang dipilih; cek harga per detik di halaman model fal.ai sebelum generate.";
+}
+function updateSummary() {
+  const n = state.scenes.length;
+  const totalSec = state.scenes.reduce((a, s) => a + (Number(s.duration) || 0), 0);
+  const done = state.scenes.filter((s) => s.status === "completed").length;
+  $("storyboardSummary").textContent = n === 0 ? "Belum ada storyboard." :
+    n + " klip, total aktual sekitar " + totalSec + " detik. " + estimateText();
+  $("progressLabel").textContent = done + "/" + n + " scene selesai";
+  $("progressBar").style.width = n ? Math.round(done / n * 100) + "%" : "0%";
+}
+
+/* ================= Scene rendering (tanpa innerHTML untuk teks user) ================= */
+function renderScenes() {
+  const wrap = $("scenes");
+  wrap.textContent = "";
+  state.scenes.forEach((scene, idx) => {
+    const card = document.createElement("div"); card.className = "scene";
+    const head = document.createElement("div"); head.className = "scene-head";
+    const title = document.createElement("strong");
+    title.textContent = "Scene " + (idx + 1) + (scene.title ? " — " + scene.title : "");
+    const badge = document.createElement("span");
+    badge.className = "badge " + scene.status;
+    badge.textContent = STATUS_LABEL[scene.status] || scene.status;
+    const durLabel = document.createElement("span"); durLabel.className = "meta"; durLabel.textContent = "Durasi (detik):";
+    const dur = document.createElement("input");
+    dur.type = "number"; dur.min = "4"; dur.max = "20"; dur.step = "1"; dur.value = scene.duration;
+    dur.style.width = "76px"; dur.setAttribute("aria-label", "Durasi scene " + (idx + 1));
+    dur.addEventListener("change", () => {
+      scene.duration = Math.min(20, Math.max(4, Math.round(Number(dur.value) || 8)));
+      dur.value = scene.duration; saveProject(); updateSummary();
+    });
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "small danger"; del.textContent = "Hapus scene";
+    del.addEventListener("click", () => {
+      state.scenes = state.scenes.filter((s) => s.id !== scene.id);
+      clipBlobs.delete(scene.id);
+      saveProject(); renderScenes();
+    });
+    head.append(title, badge, durLabel, dur, del);
+    card.appendChild(head);
+
+    const ta = document.createElement("textarea");
+    ta.rows = 3; ta.value = scene.prompt;
+    ta.setAttribute("aria-label", "Prompt scene " + (idx + 1));
+    ta.addEventListener("input", () => { scene.prompt = ta.value; saveProject(); });
+    card.appendChild(ta);
+
+    if (scene.jobId || scene.error || scene.note) {
+      const meta = document.createElement("div"); meta.className = "meta";
+      const parts = [];
+      if (scene.jobId) parts.push("ID job: " + scene.jobId);
+      if (scene.note) parts.push(scene.note);
+      if (scene.error) parts.push("Error: " + scene.error);
+      meta.textContent = parts.join(" · ");
+      card.appendChild(meta);
+    }
+    const clip = clipBlobs.get(scene.id);
+    const videoSrc = clip ? clip.url : (scene.remoteUrl || "");
+    if (videoSrc) {
+      const v = document.createElement("video");
+      v.controls = true; v.playsInline = true; v.src = videoSrc;
+      card.appendChild(v);
+      const row = document.createElement("div"); row.className = "row";
+      if (clip) {
+        const dl = document.createElement("button");
+        dl.type = "button"; dl.className = "small"; dl.textContent = "Download klip ini";
+        dl.addEventListener("click", () => downloadBlob(clip.blob, "scene-" + (idx + 1) + ".mp4"));
+        row.appendChild(dl);
+      } else if (scene.remoteUrl) {
+        const a = document.createElement("a");
+        a.href = scene.remoteUrl; a.target = "_blank"; a.rel = "noopener";
+        a.textContent = "Buka / download klip dari provider";
+        row.appendChild(a);
+      }
+      card.appendChild(row);
+    } else if (scene.status === "completed") {
+      const meta = document.createElement("div"); meta.className = "meta";
+      meta.textContent = "Scene ini selesai pada sesi sebelumnya, tetapi file klipnya tidak tersimpan di browser. " +
+        "Tekan \u201CLanjutkan yang belum selesai\u201D untuk mengambil ulang dari ID job bila masih tersedia di provider.";
+      card.appendChild(meta);
+    }
+    wrap.appendChild(card);
+  });
+  updateSummary();
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* ================= Storyboard manual & demo ================= */
+function scenePrompt(i, n) {
+  const parts = [];
+  parts.push(state.mainPrompt.trim() || "Video sinematik tanpa teks.");
+  parts.push("Adegan " + i + " dari " + n + ": lanjutkan cerita secara alami dari adegan sebelumnya, " +
+    "pertahankan karakter, pakaian, lokasi, dan pencahayaan yang sama persis agar kontinuitas terjaga.");
+  if (state.visualStyle.trim()) parts.push("Gaya visual: " + state.visualStyle.trim() + ".");
+  if (state.dialogueLang.trim()) parts.push("Dialog/narasi dalam " + state.dialogueLang.trim() + ".");
+  parts.push("Rasio aspek " + state.aspect + ", tanpa teks, tanpa watermark, tanpa logo.");
+  return parts.join(" ");
+}
+function buildStoryboard() {
+  readFormToState();
+  if (!state.mainPrompt.trim()) { alert("Isi prompt utama dulu."); return; }
+  const durations = splitDuration(state.totalDuration, state.clipSeconds, state.provider);
+  state.scenes = durations.map((d, i) => ({
+    id: uid(), title: "", prompt: scenePrompt(i + 1, durations.length),
+    duration: d, status: "pending", jobId: "", error: "", note: "", remoteUrl: "", job: null
+  }));
+  $("demoBanner").classList.add("hidden");
+  saveProject(); renderScenes();
+  log("Storyboard dibuat: " + durations.length + " klip (" + durations.join("+") + " detik).");
+}
+function demoStoryboard() {
+  readFormToState();
+  if (!state.mainPrompt.trim()) {
+    state.mainPrompt = "Seekor kucing oranye memakai jas hujan kuning berjalan menyusuri gang kota tua saat gerimis, menemukan payung merah, lalu tersenyum ke kamera.";
+    state.visualStyle = state.visualStyle || "sinematik, cahaya sore hangat, realistis";
+    $("mainPrompt").value = state.mainPrompt;
+    $("visualStyle").value = state.visualStyle;
+  }
+  const durations = splitDuration(state.totalDuration, state.clipSeconds, state.provider);
+  state.scenes = durations.map((d, i) => ({
+    id: uid(), title: "Contoh adegan " + (i + 1),
+    prompt: scenePrompt(i + 1, durations.length),
+    duration: d, status: "pending", jobId: "", error: "",
+    note: "Contoh uji tampilan — belum digenerate, tidak ada panggilan API.",
+    remoteUrl: "", job: null
+  }));
+  $("demoBanner").classList.remove("hidden");
+  saveProject(); renderScenes();
+  log("Mode uji tampilan: storyboard contoh " + durations.length + " klip dibuat tanpa panggilan API.");
+}
+
+/* ================= Storyboard dengan Claude ================= */
+async function claudeStoryboard() {
+  readFormToState();
+  const key = $("keyClaude").value.trim();
+  if (!key) { alert("Masukkan API key Anthropic / Claude dulu (langkah 1). Claude hanya menulis storyboard; video tetap butuh key Veo/Sora/fal."); return; }
+  if (!state.mainPrompt.trim()) { alert("Isi prompt utama dulu."); return; }
+  const durations = splitDuration(state.totalDuration, state.clipSeconds, state.provider);
+  const n = durations.length;
+  const btn = $("claudeStoryboard");
+  btn.disabled = true; btn.textContent = "Claude sedang menulis storyboard...";
+  try {
+    const system = "You are a storyboard writer for AI video generation. Reply with ONLY a JSON array, no markdown, no explanation.";
+    const userMsg =
+      "Create a storyboard of exactly " + n + " scenes for a video with total duration about " + state.totalDuration + " seconds.\n" +
+      "Main idea (may be in Indonesian): " + state.mainPrompt.trim() + "\n" +
+      (state.visualStyle.trim() ? "Visual style: " + state.visualStyle.trim() + "\n" : "") +
+      "Aspect ratio: " + state.aspect + "\n" +
+      (state.dialogueLang.trim() ? "Dialogue/narration language: " + state.dialogueLang.trim() + " (include short dialogue lines in the prompt when appropriate).\n" : "No dialogue unless essential.\n") +
+      "Requirements: strict visual continuity across scenes (same characters, clothing, location, lighting, color palette). " +
+      "Each scene prompt must be in English, ready to paste into a video model, describing subject, action, camera movement, lighting, and mood. " +
+      "No text overlays, no watermark, no logos. Each title short, in Indonesian.\n" +
+      "Reply ONLY with a JSON array of exactly " + n + " objects: [{\"title\":\"...\",\"prompt\":\"...\"}]";
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": key,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify({
+        model: state.claudeModel, max_tokens: 8192, system: system,
+        messages: [{ role: "user", content: userMsg }]
+      })
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      throw new Error("Claude API error " + res.status + ": " + txt.slice(0, 300));
+    }
+    const data = await res.json();
+    const text = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
+    const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+    let arr;
+    try { arr = JSON.parse(cleaned); }
+    catch (e) {
+      const m = cleaned.match(/\[[\s\S]*\]/);
+      if (!m) throw new Error("Balasan Claude bukan JSON array yang bisa dibaca.");
+      arr = JSON.parse(m[0]);
+    }
+    if (!Array.isArray(arr) || !arr.length) throw new Error("Storyboard dari Claude kosong.");
+    state.scenes = durations.map((d, i) => {
+      const item = arr[Math.min(i, arr.length - 1)] || {};
+      return {
+        id: uid(),
+        title: typeof item.title === "string" ? item.title : "",
+        prompt: typeof item.prompt === "string" && item.prompt.trim() ? item.prompt.trim() : scenePrompt(i + 1, n),
+        duration: d, status: "pending", jobId: "", error: "",
+        note: "Prompt ditulis Claude — silakan edit sebelum generate.",
+        remoteUrl: "", job: null
+      };
+    });
+    $("demoBanner").classList.add("hidden");
+    saveProject(); renderScenes();
+    log("Storyboard dari Claude selesai: " + state.scenes.length + " scene. Video tetap digenerate oleh " +
+      PROVIDERS[state.provider].label + ".");
+  } catch (err) {
+    const msg = err instanceof TypeError
+      ? "Gagal menghubungi Claude API dari browser (jaringan/CORS). Periksa koneksi dan API key, atau pakai storyboard manual."
+      : String(err && err.message ? err.message : err);
+    alert("Storyboard Claude gagal: " + msg + "\n\nStoryboard manual tetap bisa dipakai lewat tombol \u201CBuat storyboard\u201D.");
+    log("Storyboard Claude gagal: " + msg);
+  } finally {
+    btn.disabled = false; btn.textContent = "Storyboard otomatis dengan Claude";
+  }
+}
+
+/* ================= Provider: Veo ================= */
+async function fetchOrCors(url, options, providerLabel) {
+  try {
+    return await fetch(url, options);
+  } catch (err) {
+    if (err && err.name === "AbortError") throw err;
+    if (providerLabel === "OpenAI Sora") {
+      throw new Error("Panggilan langsung ke OpenAI dari browser terblokir (kemungkinan CORS). " +
+        "Gunakan provider Veo atau fal.ai, atau proxy milikmu sendiri.");
+    }
+    throw new Error("Gagal jaringan saat memanggil " + providerLabel + " (mungkin CORS/koneksi): " + (err.message || err));
+  }
+}
+async function errorFromResponse(res, label) {
+  const txt = await res.text().catch(() => "");
+  return new Error(label + " error " + res.status + ": " + txt.slice(0, 400));
+}
+async function pollUntil(fn, intervalMs, timeoutMs, signal, onTick) {
+  const start = Date.now();
+  for (;;) {
+    if (signal && signal.aborted) throw new DOMException("Dihentikan", "AbortError");
+    const result = await fn();
+    if (result.done) return result.value;
+    if (Date.now() - start > timeoutMs) throw new Error("Timeout menunggu job provider (" + Math.round(timeoutMs / 60000) + " menit). ID job tersimpan; gunakan tombol Lanjutkan nanti.");
+    if (onTick) onTick(Math.round((Date.now() - start) / 1000));
+    await sleep(intervalMs, signal);
+  }
+}
+async function veoScene(scene, key, signal, idx) {
+  const headers = { "content-type": "application/json", "x-goog-api-key": key };
+  let operationName = scene.job && scene.job.operationName ? scene.job.operationName : "";
+  if (!operationName) {
+    const durationSeconds = [4, 6, 8].includes(scene.duration) ? scene.duration : 8;
+    const parameters = { aspectRatio: state.aspect, resolution: state.resolution, durationSeconds: durationSeconds };
+    if (state.negativePrompt.trim()) parameters.negativePrompt = state.negativePrompt.trim();
+    const res = await fetchOrCors(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(state.model) + ":predictLongRunning",
+      { method: "POST", headers: headers, signal: signal,
+        body: JSON.stringify({ instances: [{ prompt: scene.prompt }], parameters: parameters }) },
+      "Google Veo");
+    if (!res.ok) throw await errorFromResponse(res, "Veo");
+    const data = await res.json();
+    operationName = data.name || "";
+    if (!operationName) throw new Error("Veo tidak mengembalikan nama operation.");
+    scene.job = { operationName: operationName };
+    scene.jobId = operationName;
+    saveProject(); renderScenes();
+    log("Scene " + idx + ": job Veo terkirim (" + operationName + ").");
+  } else {
+    log("Scene " + idx + ": melanjutkan polling job Veo " + operationName + ".");
+  }
+  const op = await pollUntil(async () => {
+    const res = await fetchOrCors(
+      "https://generativelanguage.googleapis.com/v1beta/" + operationName,
+      { headers: { "x-goog-api-key": key }, signal: signal }, "Google Veo");
+    if (!res.ok) throw await errorFromResponse(res, "Veo polling");
+    const data = await res.json();
+    if (data.error) throw new Error("Veo error: " + JSON.stringify(data.error).slice(0, 300));
+    return data.done ? { done: true, value: data } : { done: false };
+  }, 10000, 15 * 60 * 1000, signal, (sec) => { scene.note = "Menunggu Veo... " + sec + " dtk"; renderScenes(); });
+  const resp = op.response || {};
+  const gvr = resp.generateVideoResponse || resp;
+  const samples = gvr.generatedSamples || gvr.generatedVideos || resp.generatedVideos || [];
+  const first = samples[0] || {};
+  const uri = (first.video && first.video.uri) || first.uri || "";
+  if (!uri) throw new Error("Veo selesai tetapi URI video tidak ditemukan di respons.");
+  const dl = await fetchOrCors(uri, { headers: { "x-goog-api-key": key }, signal: signal }, "Google Veo");
+  if (!dl.ok) throw await errorFromResponse(dl, "Download video Veo");
+  return await dl.blob();
+}
+
+/* ================= Provider: Sora ================= */
+async function soraScene(scene, key, signal, idx) {
+  const headers = { "content-type": "application/json", "Authorization": "Bearer " + key };
+  let jobId = scene.job && scene.job.id ? scene.job.id : "";
+  if (!jobId) {
+    const res = await fetchOrCors("https://api.openai.com/v1/videos", {
+      method: "POST", headers: headers, signal: signal,
+      body: JSON.stringify({ model: state.model, prompt: scene.prompt,
+        seconds: String(scene.duration), size: state.resolution })
+    }, "OpenAI Sora");
+    if (!res.ok) throw await errorFromResponse(res, "Sora");
+    const data = await res.json();
+    jobId = data.id || "";
+    if (!jobId) throw new Error("Sora tidak mengembalikan ID job.");
+    scene.job = { id: jobId }; scene.jobId = jobId;
+    saveProject(); renderScenes();
+    log("Scene " + idx + ": job Sora terkirim (" + jobId + ").");
+  } else {
+    log("Scene " + idx + ": melanjutkan polling job Sora " + jobId + ".");
+  }
+  await pollUntil(async () => {
+    const res = await fetchOrCors("https://api.openai.com/v1/videos/" + encodeURIComponent(jobId),
+      { headers: { "Authorization": "Bearer " + key }, signal: signal }, "OpenAI Sora");
+    if (!res.ok) throw await errorFromResponse(res, "Sora polling");
+    const data = await res.json();
+    if (data.status === "completed") return { done: true, value: data };
+    if (data.status === "failed") {
+      throw new Error("Sora gagal: " + ((data.error && data.error.message) || JSON.stringify(data.error || {}).slice(0, 300)));
+    }
+    scene.note = "Status Sora: " + (data.status || "diproses") +
+      (typeof data.progress === "number" ? " (" + data.progress + "%)" : "");
+    renderScenes();
+    return { done: false };
+  }, 5000, 20 * 60 * 1000, signal);
+  const dl = await fetchOrCors("https://api.openai.com/v1/videos/" + encodeURIComponent(jobId) + "/content",
+    { headers: { "Authorization": "Bearer " + key }, signal: signal }, "OpenAI Sora");
+  if (!dl.ok) throw await errorFromResponse(dl, "Download video Sora");
+  return await dl.blob();
+}
+
+/* ================= Provider: fal.ai ================= */
+async function falScene(scene, key, signal, idx) {
+  const headers = { "content-type": "application/json", "Authorization": "Key " + key };
+  let job = scene.job && scene.job.statusUrl ? scene.job : null;
+  if (!job) {
+    const body = { prompt: scene.prompt, aspect_ratio: state.aspect,
+      duration: String([4, 6, 8].includes(scene.duration) ? scene.duration : 8),
+      resolution: state.resolution };
+    if (state.negativePrompt.trim()) body.negative_prompt = state.negativePrompt.trim();
+    const res = await fetchOrCors("https://queue.fal.run/" + state.model, {
+      method: "POST", headers: headers, signal: signal, body: JSON.stringify(body)
+    }, "fal.ai");
+    if (!res.ok) throw await errorFromResponse(res, "fal.ai");
+    const data = await res.json();
+    if (!data.status_url || !data.response_url) throw new Error("fal.ai tidak mengembalikan status_url/response_url.");
+    job = { statusUrl: data.status_url, responseUrl: data.response_url, requestId: data.request_id || "" };
+    scene.job = job; scene.jobId = job.requestId || job.statusUrl;
+    saveProject(); renderScenes();
+    log("Scene " + idx + ": job fal.ai terkirim (" + scene.jobId + ").");
+  } else {
+    log("Scene " + idx + ": melanjutkan polling job fal.ai " + (job.requestId || "") + ".");
+  }
+  await pollUntil(async () => {
+    const res = await fetchOrCors(job.statusUrl,
+      { headers: { "Authorization": "Key " + key }, signal: signal }, "fal.ai");
+    if (!res.ok) throw await errorFromResponse(res, "fal.ai polling");
+    const data = await res.json();
+    if (data.status === "COMPLETED") return { done: true, value: data };
+    if (data.status === "FAILED" || data.status === "ERROR") throw new Error("fal.ai gagal: " + JSON.stringify(data).slice(0, 300));
+    scene.note = "Status fal.ai: " + (data.status || "antre");
+    renderScenes();
+    return { done: false };
+  }, 5000, 15 * 60 * 1000, signal);
+  const rr = await fetchOrCors(job.responseUrl,
+    { headers: { "Authorization": "Key " + key }, signal: signal }, "fal.ai");
+  if (!rr.ok) throw await errorFromResponse(rr, "fal.ai hasil");
+  const result = await rr.json();
+  const videoUrl = (result.video && result.video.url) || result.video_url || "";
+  if (!videoUrl) throw new Error("fal.ai selesai tetapi video.url tidak ditemukan.");
+  scene.remoteUrl = videoUrl;
+  try {
+    const dl = await fetch(videoUrl, { signal: signal });
+    if (!dl.ok) throw new Error("HTTP " + dl.status);
+    return await dl.blob();
+  } catch (err) {
+    if (err && err.name === "AbortError") throw err;
+    log("Scene " + idx + ": download klip fal.ai terhalang CORS; link video tetap ditampilkan di scene.");
+    return null; // selesai via remoteUrl
+  }
+}
+
+/* ================= Generate loop ================= */
+async function processScene(scene, idx, key, signal) {
+  scene.status = "processing"; scene.error = ""; scene.note = "Mengirim ke " + PROVIDERS[state.provider].label + "...";
+  saveProject(); renderScenes();
+  let blob = null;
+  if (state.provider === "veo") blob = await veoScene(scene, key, signal, idx);
+  else if (state.provider === "sora") blob = await soraScene(scene, key, signal, idx);
+  else blob = await falScene(scene, key, signal, idx);
+  if (blob) {
+    const old = clipBlobs.get(scene.id);
+    if (old) URL.revokeObjectURL(old.url);
+    clipBlobs.set(scene.id, { blob: blob, url: URL.createObjectURL(blob) });
+  }
+  scene.status = "completed"; scene.note = "Selesai " + new Date().toLocaleTimeString("id-ID") + ".";
+  saveProject(); renderScenes();
+  log("Scene " + idx + " selesai.");
+}
+async function runGenerate(mode) {
+  if (generating) return;
+  readFormToState();
+  if (!state.scenes.length) { alert("Buat storyboard dulu."); return; }
+  const key = getKey(state.provider);
+  if (!key) { alert("Masukkan API key " + PROVIDERS[state.provider].label + " dulu (langkah 1)."); return; }
+  let targets = state.scenes.map((s, i) => ({ s: s, i: i + 1 })).filter(({ s }) => {
+    if (mode === "retry") return s.status === "failed";
+    if (mode === "resume") return s.status !== "completed" || !clipBlobs.has(s.id);
+    return s.status !== "completed" || !clipBlobs.has(s.id);
+  });
+  if (!targets.length) { alert("Tidak ada scene yang perlu digenerate pada mode ini."); return; }
+  const totalSec = targets.reduce((a, t) => a + t.s.duration, 0);
+  const ok = confirm("Generate " + targets.length + " klip (" + totalSec + " detik) dengan " +
+    PROVIDERS[state.provider].label + " model " + state.model + "?\n\n" + estimateText() +
+    "\n\nBiaya ditagihkan provider ke akun pemilik API key.");
+  if (!ok) return;
+  generating = true;
+  abortController = new AbortController();
+  $("stopBtn").disabled = false;
+  ["generateAll", "resumeBtn", "retryBtn", "makeStoryboard", "claudeStoryboard"].forEach((id) => { $(id).disabled = true; });
+  log("Mulai generate " + targets.length + " klip secara sequential...");
+  try {
+    for (const { s, i } of targets) {
+      if (abortController.signal.aborted) break;
+      try {
+        await processScene(s, i, key, abortController.signal);
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          s.status = "stopped";
+          s.note = "Dihentikan user. " + (s.jobId ? "Job provider yang sudah terkirim: " + s.jobId + " — gunakan Lanjutkan untuk polling lagi." : "Belum ada job terkirim.");
+          saveProject(); renderScenes();
+          log("Scene " + i + " dihentikan.");
+          break;
+        }
+        s.status = "failed"; s.error = String(err && err.message ? err.message : err); s.note = "";
+        saveProject(); renderScenes();
+        log("Scene " + i + " GAGAL: " + s.error);
+      }
+    }
+  } finally {
+    generating = false;
+    $("stopBtn").disabled = true;
+    ["generateAll", "resumeBtn", "retryBtn", "makeStoryboard", "claudeStoryboard"].forEach((id) => { $(id).disabled = false; });
+    saveProject(); renderScenes();
+    log("Proses generate berhenti. " + $("progressLabel").textContent + ".");
+  }
+}
+
+/* ================= Merge dengan ffmpeg.wasm ================= */
+function targetSize() {
+  const portrait = state.aspect === "9:16";
+  const is1080 = /1080/.test(state.resolution);
+  if (portrait) return is1080 ? [1080, 1920] : [720, 1280];
+  return is1080 ? [1920, 1080] : [1280, 720];
+}
+async function mergeClips() {
+  readFormToState();
+  const ready = state.scenes.map((s, i) => ({ s: s, i: i + 1, clip: clipBlobs.get(s.id) })).filter((x) => x.clip);
+  if (!ready.length) { alert("Belum ada klip selesai yang file-nya tersedia di browser ini. Generate dulu, atau ambil ulang klip selesai lewat tombol Lanjutkan."); return; }
+  if (ready.length < state.scenes.length) {
+    const ok = confirm("Baru " + ready.length + " dari " + state.scenes.length + " klip yang file-nya tersedia. " +
+      "Gabungkan " + ready.length + " klip yang ada saja?");
+    if (!ok) return;
+  }
+  const btn = $("mergeBtn");
+  const flog = $("ffmpegLog");
+  flog.classList.remove("hidden"); flog.textContent = "";
+  const fl = (m) => { flog.textContent += m + "\n"; flog.scrollTop = flog.scrollHeight; };
+  btn.disabled = true; btn.textContent = "Memuat ffmpeg.wasm...";
+  try {
+    let FFmpeg, toBlobURL;
+    try {
+      const mod = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/index.js");
+      const util = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js");
+      FFmpeg = mod.FFmpeg; toBlobURL = util.toBlobURL;
+    } catch (e) {
+      throw new Error("ffmpeg.wasm gagal dimuat dari CDN (offline/CDN terblokir). Klip satuan tetap bisa diunduh dari tiap scene.");
+    }
+    const ffmpeg = new FFmpeg();
+    ffmpeg.on("log", ({ message }) => fl(message));
+    ffmpeg.on("progress", ({ progress }) => {
+      if (typeof progress === "number" && progress >= 0 && progress <= 1) {
+        btn.textContent = "Menggabungkan... " + Math.round(progress * 100) + "%";
+      }
+    });
+    const coreBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm";
+    await ffmpeg.load({
+      classWorkerURL: await toBlobURL("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/worker.js", "text/javascript"),
+      coreURL: await toBlobURL(coreBase + "/ffmpeg-core.js", "text/javascript"),
+      wasmURL: await toBlobURL(coreBase + "/ffmpeg-core.wasm", "application/wasm")
+    });
+    fl("ffmpeg.wasm (single-thread) termuat. Menulis " + ready.length + " klip...");
+    const names = [];
+    for (let k = 0; k < ready.length; k++) {
+      const name = "clip" + k + ".mp4";
+      const buf = new Uint8Array(await ready[k].clip.blob.arrayBuffer());
+      await ffmpeg.writeFile(name, buf);
+      names.push(name);
+    }
+    let outData = null;
+    // Percobaan 1: concat demuxer + stream copy (cepat, tanpa re-encode)
+    try {
+      const list = names.map((n) => "file '" + n + "'").join("\n");
+      await ffmpeg.writeFile("list.txt", new TextEncoder().encode(list));
+      fl("Mencoba concat stream-copy...");
+      const code = await ffmpeg.exec(["-f", "concat", "-safe", "0", "-i", "list.txt", "-c", "copy", "output.mp4"]);
+      if (code !== 0) throw new Error("concat copy exit " + code);
+      outData = await ffmpeg.readFile("output.mp4");
+      if (!outData || outData.length < 1024) throw new Error("hasil concat copy kosong");
+      fl("Concat stream-copy berhasil.");
+    } catch (e1) {
+      fl("Concat stream-copy gagal (" + (e1.message || e1) + "). Re-encode libx264/aac...");
+      outData = null;
+    }
+    // Percobaan 2: re-encode dengan scale/pad + fps 24 (dengan audio, lalu tanpa audio)
+    if (!outData) {
+      const [W, H] = targetSize();
+      const inputs = [];
+      names.forEach((n) => { inputs.push("-i", n); });
+      const buildFilter = (withAudio) => {
+        let f = "";
+        names.forEach((_, k) => {
+          f += "[" + k + ":v]scale=" + W + ":" + H + ":force_original_aspect_ratio=decrease," +
+               "pad=" + W + ":" + H + ":(ow-iw)/2:(oh-ih)/2,fps=24,setsar=1[v" + k + "];";
+          if (withAudio) f += "[" + k + ":a]aresample=44100[a" + k + "];";
+        });
+        names.forEach((_, k) => { f += "[v" + k + "]" + (withAudio ? "[a" + k + "]" : ""); });
+        f += "concat=n=" + names.length + ":v=1:a=" + (withAudio ? "1" : "0") + "[vout]" + (withAudio ? "[aout]" : "");
+        return f;
+      };
+      let lastErr = null;
+      for (const withAudio of [true, false]) {
+        try {
+          const args = inputs.concat(["-filter_complex", buildFilter(withAudio), "-map", "[vout]"]);
+          if (withAudio) args.push("-map", "[aout]", "-c:a", "aac", "-b:a", "160k");
+          args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-movflags", "+faststart", "output.mp4");
+          fl("Re-encode " + (withAudio ? "dengan audio" : "tanpa audio") + " ke " + W + "x" + H + " @24fps...");
+          const code = await ffmpeg.exec(args);
+          if (code !== 0) throw new Error("re-encode exit " + code);
+          outData = await ffmpeg.readFile("output.mp4");
+          if (!outData || outData.length < 1024) throw new Error("hasil re-encode kosong");
+          break;
+        } catch (e2) { lastErr = e2; outData = null; fl("Gagal: " + (e2.message || e2)); }
+      }
+      if (!outData) throw new Error("Penggabungan gagal: " + (lastErr && lastErr.message ? lastErr.message : lastErr) +
+        ". Klip satuan tetap bisa diunduh dari tiap scene.");
+    }
+    const blob = new Blob([outData], { type: "video/mp4" });
+    const url = URL.createObjectURL(blob);
+    $("finalVideo").src = url;
+    $("finalWrap").classList.remove("hidden");
+    const dl = $("downloadFinal");
+    dl.href = url; dl.classList.remove("hidden");
+    fl("Selesai. Ukuran MP4 gabungan: " + (blob.size / 1048576).toFixed(2) + " MB.");
+    log("MP4 gabungan selesai (" + (blob.size / 1048576).toFixed(2) + " MB).");
+  } catch (err) {
+    alert(String(err && err.message ? err.message : err));
+    fl("ERROR: " + (err && err.message ? err.message : err));
+  } finally {
+    btn.disabled = false; btn.textContent = "Gabungkan jadi satu MP4";
+  }
+}
+
+/* ================= Ekspor / impor ================= */
+function exportProject() {
+  readFormToState();
+  const data = JSON.parse(JSON.stringify(state)); // state tidak pernah berisi API key
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  downloadBlob(blob, "video-ai-studio-project.json");
+}
+function importProject(file) {
+  file.text().then((txt) => {
+    const data = JSON.parse(txt);
+    if (!data || typeof data !== "object" || !Array.isArray(data.scenes)) throw new Error("Format project tidak dikenal.");
+    delete data.apiKey; delete data.keys; delete data.key;
+    state = Object.assign(state, data);
+    state.totalDuration = clampDuration(state.totalDuration);
+    clipBlobs.clear();
+    syncFormFromState(); saveProject(); renderScenes();
+    log("Project diimpor: " + state.scenes.length + " scene (tanpa API key).");
+  }).catch((e) => alert("Impor gagal: " + e.message));
+}
+
+/* ================= Event wiring ================= */
+function init() {
+  loadProject();
+  loadKeys();
+  syncFormFromState();
+  renderScenes();
+  if (state.scenes.length) log("Project sebelumnya dipulihkan: " + state.scenes.length + " scene (tanpa API key di dalamnya).");
+
+  document.querySelectorAll("[data-provider]").forEach((b) => {
+    b.addEventListener("click", () => {
+      readFormToState();
+      state.provider = b.dataset.provider;
+      state.model = PROVIDERS[state.provider].models[0];
+      state.resolution = PROVIDERS[state.provider].resolutions[0];
+      state.clipSeconds = PROVIDERS[state.provider].clipOptions[PROVIDERS[state.provider].clipOptions.length - 1];
+      syncProviderUI(); saveProject(); updateSummary();
+    });
+  });
+  ["keyVeo", "keySora", "keyFal", "keyClaude"].forEach((id) => $(id).addEventListener("input", saveKeysIfAllowed));
+  $("rememberKeys").addEventListener("change", saveKeysIfAllowed);
+  $("deleteKeys").addEventListener("click", () => {
+    ["keyVeo", "keySora", "keyFal", "keyClaude"].forEach((id) => { $(id).value = ""; });
+    $("rememberKeys").checked = false;
+    try { localStorage.removeItem(KEYS_KEY); } catch (e) {}
+    log("Semua API key dihapus dari halaman dan localStorage.");
+  });
+  const formIds = ["model", "aspect", "resolution", "clipSeconds", "mainPrompt", "visualStyle",
+    "negativePrompt", "dialogueLang", "claudeModel"];
+  formIds.forEach((id) => $(id).addEventListener("input", () => { readFormToState(); saveProject(); updateSummary(); }));
+  $("model").addEventListener("input", updateSummary);
+  $("totalDurationRange").addEventListener("input", () => {
+    $("totalDuration").value = $("totalDurationRange").value;
+    $("totalDurationLabel").textContent = $("totalDurationRange").value;
+    readFormToState(); saveProject();
+  });
+  $("totalDuration").addEventListener("input", () => {
+    const v = clampDuration($("totalDuration").value);
+    $("totalDurationRange").value = v;
+    $("totalDurationLabel").textContent = v;
+    readFormToState(); saveProject();
+  });
+  $("makeStoryboard").addEventListener("click", buildStoryboard);
+  $("claudeStoryboard").addEventListener("click", claudeStoryboard);
+  $("demoBtn").addEventListener("click", demoStoryboard);
+  $("addScene").addEventListener("click", () => {
+    readFormToState();
+    state.scenes.push({ id: uid(), title: "", prompt: scenePrompt(state.scenes.length + 1, state.scenes.length + 1),
+      duration: state.clipSeconds, status: "pending", jobId: "", error: "", note: "", remoteUrl: "", job: null });
+    saveProject(); renderScenes();
+  });
+  $("generateAll").addEventListener("click", () => runGenerate("all"));
+  $("resumeBtn").addEventListener("click", () => runGenerate("resume"));
+  $("retryBtn").addEventListener("click", () => runGenerate("retry"));
+  $("stopBtn").addEventListener("click", () => {
+    if (abortController) { abortController.abort(); log("Berhenti diminta user..."); }
+  });
+  $("mergeBtn").addEventListener("click", mergeClips);
+  $("exportBtn").addEventListener("click", exportProject);
+  $("importBtn").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", (e) => { if (e.target.files[0]) importProject(e.target.files[0]); e.target.value = ""; });
+  $("resetBtn").addEventListener("click", () => {
+    if (!confirm("Reset project? Storyboard dan status akan dihapus dari browser ini. API key tidak ikut terhapus.")) return;
+    state.scenes = []; clipBlobs.clear();
+    $("demoBanner").classList.add("hidden");
+    $("finalWrap").classList.add("hidden");
+    $("downloadFinal").classList.add("hidden");
+    saveProject(); renderScenes();
+    log("Project direset.");
+  });
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
